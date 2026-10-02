@@ -186,7 +186,7 @@ export function generateTasks(goal: Goal): MicroTask[] {
       task(
         i,
         1,
-        "예문 속 바꿀 말 찾기",
+        `예문 속 바꿀 말 찾기 · ${expression}`,
         "예문을 읽고 내 일상에 맞게 바꿀 단어나 부분 하나를 골라 적어 보세요.",
         3,
         "바꿔 쓸 단어나 상황을 하나 적었어요.",
@@ -197,7 +197,7 @@ export function generateTasks(goal: Goal): MicroTask[] {
       task(
         i,
         2,
-        "내 일상으로 한 문장",
+        `내 일상으로 한 문장 · ${expression}`,
         "앞서 고른 말로 내 상황에 맞는 영어 문장 하나를 만들어 보세요. 완벽하지 않아도 괜찮아요.",
         5,
         "이 표현을 사용한 내 문장 하나를 남겼어요.",
@@ -208,7 +208,7 @@ export function generateTasks(goal: Goal): MicroTask[] {
       task(
         i,
         3,
-        "방금 만든 표현 다시 보기",
+        `다시 보기 · ${expression}`,
         "표현을 가리고 뜻을 떠올린 뒤, 아래 예문과 내가 남긴 문장을 다시 읽어 보세요.",
         3,
         "표현과 내가 쓴 문장을 한 번 복습했어요.",
@@ -229,7 +229,7 @@ export function generateTasks(goal: Goal): MicroTask[] {
       task(
         i,
         1,
-        "기억할 부분 고르기",
+        `기억할 부분 고르기 · ${i + 1}번째 조각`,
         "방금 읽은 부분에서 기억하고 싶은 대목 하나를 골라 페이지 번호와 선택한 이유를 짧게 적어 주세요.",
         3,
         "페이지와 기억하고 싶은 이유를 남겼어요.",
@@ -238,7 +238,7 @@ export function generateTasks(goal: Goal): MicroTask[] {
       task(
         i,
         2,
-        "내 말로 핵심 한 줄",
+        `내 말로 핵심 한 줄 · ${i + 1}번째 조각`,
         "선택한 대목이 나에게 어떤 뜻이었는지 내 말로 한 줄 적어 주세요. 책 본문을 길게 옮기지 않아도 돼요.",
         5,
         "직접 읽은 내용을 바탕으로 내 생각 한 줄을 남겼어요.",
@@ -258,7 +258,7 @@ export function generateTasks(goal: Goal): MicroTask[] {
       task(
         i,
         1,
-        "한 가지 주제 선택하기",
+        `주제 하나 고르기 · ${i + 1}번째 글`,
         "앞서 적은 글감 중 하나를 고르고, 그 이야기를 남기고 싶은 이유를 한 줄 써 보세요.",
         3,
         "글의 주제와 쓰고 싶은 이유를 정했어요.",
@@ -267,7 +267,7 @@ export function generateTasks(goal: Goal): MicroTask[] {
       task(
         i,
         2,
-        "세 줄로 개요 만들기",
+        `세 줄 개요 · ${i + 1}번째 글`,
         "시작할 장면, 가장 전하고 싶은 생각, 마지막에 남길 말을 한 줄씩 적어 보세요.",
         5,
         "시작·중간·끝의 개요 세 줄을 적었어요.",
@@ -276,7 +276,7 @@ export function generateTasks(goal: Goal): MicroTask[] {
       task(
         i,
         3,
-        "짧은 초안 쓰기",
+        `짧은 초안 · ${i + 1}번째 글`,
         "개요를 따라 3~5문장으로 짧은 초안을 써 보세요. 지금은 문장 사이의 연결만 생각해도 충분해요.",
         10,
         "처음과 끝이 있는 초안 3~5문장을 적었어요.",
@@ -285,7 +285,7 @@ export function generateTasks(goal: Goal): MicroTask[] {
       task(
         i,
         4,
-        "한 번 다듬고 완성하기",
+        `다듬고 완성하기 · ${i + 1}번째 글`,
         "앞선 초안을 입력란에 옮기고 어색한 문장 하나를 고쳐 보세요. 제목을 붙여 완성한 글 전체를 남겨 주세요.",
         5,
         "제목과 다듬은 글 전체를 남기고 완성으로 정했어요.",

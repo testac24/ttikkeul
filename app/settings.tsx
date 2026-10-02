@@ -14,6 +14,7 @@ import {
   T,
 } from "../src/ui/components";
 import { GoalEditor } from "../src/ui/forms";
+import { BackupCard } from "../src/ui/backup";
 import { C, styles as s } from "../src/ui/theme";
 
 export default function Settings() {
@@ -116,7 +117,7 @@ export default function Settings() {
               <Notice>
                 기기를 바꾸거나 앱 데이터를 삭제하면 기록이 유지되지 않을 수
                 있어요. 웹에서는 같은 브라우저의 같은 주소에서 기록을 이어볼 수
-                있어요.
+                있어요. 다른 기기로 옮기려면 아래 백업 파일을 사용해 주세요.
               </Notice>
               <T style={s.small}>
                 기기 시간대 · {Intl.DateTimeFormat().resolvedOptions().timeZone}
@@ -124,6 +125,7 @@ export default function Settings() {
                 바뀌면 반복 시간대와 계획을 다시 확인해 주세요.
               </T>
             </Card>
+            <BackupCard />
             <Card>
               <T style={s.h3}>티끌이 약속하는 작은 여유</T>
               {[
@@ -138,7 +140,7 @@ export default function Settings() {
                 </View>
               ))}
               <T style={{ color: C.muted, fontSize: 12, marginTop: 10 }}>
-                티끌 1.0 · 첫 번째 MVP
+                티끌 1.1 · 백업과 복원 추가
               </T>
             </Card>
           </>

@@ -190,7 +190,11 @@ export default function Today() {
                   {upcoming.reason}
                 </T>
                 <Button
-                  label="지금은 이것 하나면 충분해요"
+                  label={
+                    dateKey(upcoming.startAt) === today
+                      ? "지금은 이것 하나면 충분해요"
+                      : "미리 살펴보기"
+                  }
                   icon="arrow-forward"
                   variant="secondary"
                   onPress={() =>

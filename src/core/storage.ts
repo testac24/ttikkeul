@@ -268,3 +268,56 @@ export async function persistData(storage: KeyValueStorage, data: AppData) {
 export async function loadReal(storage: KeyValueStorage) {
   return (await loadData(storage, "real")) ?? emptyData();
 }
+
+// User-driven backup file. Wraps the same validated v1 snapshot; never includes demo data.
+export const BACKUP_FORMAT = "ttikkeul-backup";
+export interface BackupSummary {
+  exportedAt: number;
+  goalName: string | null;
+  records: number;
+  outcomes: number;
+}
+export function encodeBackup(data: AppData, now = Date.now()): string {
+  if (data.settings.isDemo)
+    throw new Error("샘플 기록은 백업하지 않아요. 내 기록으로 돌아와 주세요.");
+  const raw = JSON.stringify(data);
+  decodeData(raw, "real");
+  return JSON.stringify({ format: BACKUP_FORMAT, exportedAt: now, data });
+}
+export function decodeBackup(raw: string): {
+  data: AppData;
+  summary: BackupSummary;
+} {
+  const invalid = () =>
+    new Error(
+      "티끌 백업 파일로 읽을 수 없어요. 내보낸 파일 내용을 그대로 넣었는지 확인해 주세요.",
+    );
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw.trim());
+  } catch {
+    throw invalid();
+  }
+  if (
+    !obj(parsed) ||
+    parsed.format !== BACKUP_FORMAT ||
+    !num(parsed.exportedAt) ||
+    !obj(parsed.data)
+  )
+    throw invalid();
+  let data: AppData;
+  try {
+    data = decodeData(JSON.stringify(parsed.data), "real");
+  } catch {
+    throw invalid();
+  }
+  return {
+    data,
+    summary: {
+      exportedAt: parsed.exportedAt,
+      goalName: data.goal?.name ?? null,
+      records: data.records.length,
+      outcomes: data.outcomes.length,
+    },
+  };
+}

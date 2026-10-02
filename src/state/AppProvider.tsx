@@ -20,6 +20,7 @@ interface Store {
   error: string | null;
   update(fn: Transform): Promise<boolean>;
   switchMode(demo: boolean, reset?: boolean): Promise<boolean>;
+  restoreBackup(backup: AppData): Promise<boolean>;
   reload(): void;
   clearError(): void;
 }
@@ -106,6 +107,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }),
     [enqueue],
   );
+  const restoreBackup = useCallback(
+    (backup: AppData) =>
+      enqueue(async () => {
+        try {
+          if (backup.settings.isDemo)
+            throw new Error("샘플 기록은 불러올 수 없어요.");
+          const next = {
+            ...backup,
+            sessions: backup.sessions.map((s) => restoreSession(s)),
+          };
+          await persistData(AsyncStorage, next);
+          await AsyncStorage.setItem(STORAGE_KEYS.mode, "real");
+          current.current = next;
+          setData(next);
+          setError(null);
+          return true;
+        } catch (e) {
+          setError(
+            e instanceof Error
+              ? e.message
+              : "백업을 불러오지 못했어요. 지금 기록은 그대로예요.",
+          );
+          return false;
+        }
+      }),
+    [enqueue],
+  );
   const reload = useCallback(() => {
     void (async () => {
       try {
@@ -152,6 +180,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         error,
         update,
         switchMode,
+        restoreBackup,
         reload,
         clearError: () => setError(null),
       }}

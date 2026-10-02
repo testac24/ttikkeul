@@ -37,7 +37,9 @@ import {
   startSession,
 } from "../src/core/execution";
 import {
+  decodeBackup,
   decodeData,
+  encodeBackup,
   loadData,
   persistData,
   STORAGE_KEYS,
@@ -624,5 +626,43 @@ test("일광 절약 시간 경계는 기기 현지 날짜로 처리하고 없는
     );
   } finally {
     process.env.TZ = previous;
+  }
+});
+
+test("백업은 실제 기록만 내보내고 그대로 되돌린다", () => {
+  const real = state();
+  const raw = encodeBackup(real, NOW);
+  const { data, summary } = decodeBackup(raw);
+  assert.deepEqual(data, real);
+  assert.equal(summary.exportedAt, NOW);
+  assert.equal(summary.goalName, real.goal?.name);
+  assert.throws(() => encodeBackup(makeDemo(NOW)));
+});
+
+test("잘못된 백업과 샘플 백업은 거부한다", () => {
+  assert.throws(() => decodeBackup("not json"));
+  assert.throws(() => decodeBackup(JSON.stringify(state())));
+  assert.throws(() =>
+    decodeBackup(
+      JSON.stringify({
+        format: "ttikkeul-backup",
+        exportedAt: NOW,
+        data: makeDemo(NOW),
+      }),
+    ),
+  );
+  const broken = JSON.parse(encodeBackup(state(), NOW));
+  broken.data.records = "oops";
+  assert.throws(() => decodeBackup(JSON.stringify(broken)));
+});
+
+test("기본 목표의 과제 제목은 서로 구분된다", () => {
+  for (const type of ["english", "reading", "writing"] as const) {
+    const tasks = generateTasks({
+      ...goal,
+      type,
+      target: type === "writing" ? 4 : 10,
+    });
+    assert.equal(new Set(tasks.map((t) => t.title)).size, tasks.length);
   }
 });
