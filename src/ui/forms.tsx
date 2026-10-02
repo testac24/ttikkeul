@@ -403,6 +403,27 @@ export function RecordEditor({
       title={record ? "작은 시간 수정하기" : "작은 시간 남기기"}
       visible
       onClose={onClose}
+      footer={
+        <Button
+          label={record ? "수정한 기록 저장하기" : "이 시간 기록하기"}
+          busy={busy}
+          icon="checkmark"
+          onPress={async () => {
+            setBusy(true);
+            const ok = await update((d) =>
+              saveRecord(d, {
+                ...conditions,
+                id: record?.id || uid("record"),
+                startAt: parseLocal(startDate, startTime),
+                endAt: parseLocal(endDate, endTime),
+                timezone: d.settings.timezone,
+              }),
+            );
+            setBusy(false);
+            if (ok) onClose();
+          }}
+        />
+      }
     >
       <T style={{ color: C.muted }}>
         무언가를 할 수 있었던 순간만, 가볍게 남겨요.
@@ -477,25 +498,6 @@ export function RecordEditor({
         </View>
       )}
       <ConditionFields value={conditions} onChange={setConditions} compact />
-      <Button
-        label={record ? "수정한 기록 저장하기" : "이 시간 기록하기"}
-        busy={busy}
-        icon="checkmark"
-        onPress={async () => {
-          setBusy(true);
-          const ok = await update((d) =>
-            saveRecord(d, {
-              ...conditions,
-              id: record?.id || uid("record"),
-              startAt: parseLocal(startDate, startTime),
-              endAt: parseLocal(endDate, endTime),
-              timezone: d.settings.timezone,
-            }),
-          );
-          setBusy(false);
-          if (ok) onClose();
-        }}
-      />
       {record &&
         (deleting ? (
           <Notice>
@@ -564,6 +566,14 @@ export function RuleEditor({
       visible
       title={rule.confirmed ? "사용할 시간 수정" : "시간대 후보 확인"}
       onClose={onClose}
+      footer={
+        <Button
+          label="이 시간을 사용하기"
+          onPress={() => save(true)}
+          busy={busy}
+          icon="checkmark"
+        />
+      }
     >
       <Notice>
         {rule.evidenceIds.length === 1
@@ -614,12 +624,6 @@ export function RuleEditor({
           계획안을 다시 확인해 주세요.
         </T>
       )}
-      <Button
-        label="이 시간을 사용하기"
-        onPress={() => save(true)}
-        busy={busy}
-        icon="checkmark"
-      />
       <Button
         label="이 시간대 제외하기"
         onPress={() => save(false)}

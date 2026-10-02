@@ -435,11 +435,14 @@ export function Sheet({
   visible,
   onClose,
   children,
+  footer,
 }: {
   title: string;
   visible: boolean;
   onClose: () => void;
   children: React.ReactNode;
+  // Primary action pinned under the scroll area so it never hides below the fold.
+  footer?: React.ReactNode;
 }) {
   const inset = useSafeAreaInsets();
   const { error } = useApp();
@@ -519,6 +522,21 @@ export function Sheet({
             {!!error && <Notice error>{error}</Notice>}
             {children}
           </ScrollView>
+          {!!footer && (
+            <View
+              style={{
+                paddingHorizontal: 22,
+                paddingTop: 12,
+                paddingBottom: 14,
+                borderTopWidth: 1,
+                borderTopColor: C.line,
+                backgroundColor: C.bg,
+                gap: 6,
+              }}
+            >
+              {footer}
+            </View>
+          )}
         </View>
       </KeyboardAvoidingView>
     </Modal>
