@@ -1,0 +1,8 @@
+node_modules
+.expo
+work
+outputs
+tests
+*.md
+start-local.command
+.env*

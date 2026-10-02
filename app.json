@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "티끌",
+    "slug": "tikkeul",
+    "version": "1.0.0",
+    "scheme": "ttikkeul",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": ["expo-router", "expo-font"],
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "티끌 · 작은 시간, 원하는 나"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "app.ttikkeul.mvp"
+    },
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
