@@ -305,7 +305,7 @@ export function generateTasks(goal: Goal): MicroTask[] {
       result.push({
         id: `${goal.id}_listen_${i}`,
         goalId: goal.id,
-        title: `영어 듣기 · ${i + 1}번째 (${minutes}분)`,
+        title: `영어 듣기 · ${i + 1}번째`,
         instructions: `내가 고른 영어 자료${source}를 ${minutes}분 들어요. 다 알아듣지 않아도 괜찮아요. 귀에 남은 표현이 있으면 기억해 두세요.`,
         minutes,
         setupMinutes: 1,

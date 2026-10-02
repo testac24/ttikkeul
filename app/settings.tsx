@@ -24,7 +24,6 @@ export default function Settings() {
     [reset, setReset] = useState(false);
   return (
     <Page
-      eyebrow="AT YOUR OWN PACE"
       title="나의 속도, 나의 설정"
       subtitle="편안한 만큼, 내 생활에 맞춰요."
     >
@@ -141,7 +140,7 @@ export default function Settings() {
                   <T style={{ flex: 1, fontSize: 13 }}>{line}</T>
                 </View>
               ))}
-              <T style={{ color: C.muted, fontSize: 12, marginTop: 10 }}>
+              <T style={{ color: C.muted, fontSize: 13, marginTop: 10 }}>
                 티끌 1.1 · 백업과 복원 추가
               </T>
             </Card>

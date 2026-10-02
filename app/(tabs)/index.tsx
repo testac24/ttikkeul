@@ -60,7 +60,6 @@ export default function Today() {
   };
   return (
     <Page
-      eyebrow="A LITTLE, EVERY DAY"
       title={
         observing ? "내 일상에서, 작은 발견." : "작은 시간이 모여, 원하는 나로."
       }
@@ -162,7 +161,7 @@ export default function Today() {
                       ? "오늘의 작은 행동"
                       : "다음 작은 행동"}
                   </Badge>
-                  <T style={{ color: "#C6D3BB", fontSize: 12 }}>
+                  <T style={{ color: "#C6D3BB", fontSize: 13 }}>
                     {prettyDate(dateKey(upcoming.startAt), false)} ·{" "}
                     {timeLabel(upcoming.startAt)}
                   </T>
@@ -170,8 +169,8 @@ export default function Today() {
                 <T
                   style={{
                     color: C.white,
-                    fontSize: 27,
-                    lineHeight: 39,
+                    fontSize: 23,
+                    lineHeight: 33,
                     fontWeight: "600",
                     letterSpacing: -0.8,
                   }}
@@ -183,12 +182,12 @@ export default function Today() {
                 </T>
                 <View style={s.row}>
                   <Icon name="time-outline" size={16} color="#D1DDC9" />
-                  <T style={{ color: "#D1DDC9", fontSize: 12 }}>
+                  <T style={{ color: "#D1DDC9", fontSize: 13 }}>
                     {task.minutes}분 · 준비 {task.setupMinutes}분 ·{" "}
                     {upcoming.situation}
                   </T>
                 </View>
-                <T style={{ color: "#BED0B9", fontSize: 12, lineHeight: 20 }}>
+                <T style={{ color: "#BED0B9", fontSize: 13, lineHeight: 20 }}>
                   {upcoming.reason}
                 </T>
                 <Button
@@ -270,7 +269,7 @@ export default function Today() {
                               ) : (
                                 <T
                                   style={{
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     color: day === today ? C.orange : C.muted,
                                   }}
                                 >
@@ -278,7 +277,7 @@ export default function Today() {
                                 </T>
                               )}
                             </View>
-                            <T style={{ fontSize: 10, color: C.muted }}>
+                            <T style={{ fontSize: 12, color: C.muted }}>
                               {day.slice(5).replace("-", "/")}
                             </T>
                           </View>
@@ -333,7 +332,7 @@ export default function Today() {
               <View style={s.between}>
                 <View style={{ gap: 5, flex: 1 }}>
                   <T style={s.h3}>문득, 시간이 생겼나요?</T>
-                  <T style={{ color: "#7A6957", fontSize: 12 }}>
+                  <T style={{ color: "#7A6957", fontSize: 13 }}>
                     3분, 5분… 지금 상황에 맞게 하나만.
                   </T>
                 </View>
@@ -353,8 +352,8 @@ export default function Today() {
           <>
             <Card>
               <View style={s.between}>
-                <T style={{ fontSize: 11, color: C.muted, letterSpacing: 1.2 }}>
-                  MY ONE THING
+                <T style={{ fontSize: 13, color: C.muted, fontWeight: "600" }}>
+                  지금 이어가는 목표
                 </T>
                 <Icon name="flag-outline" size={18} />
               </View>
@@ -424,11 +423,11 @@ export default function Today() {
             <View style={{ paddingHorizontal: 10, gap: 7 }}>
               <View style={s.row}>
                 <Icon name="leaf-outline" size={16} />
-                <T style={{ fontWeight: "600", fontSize: 12 }}>
+                <T style={{ fontWeight: "600", fontSize: 13 }}>
                   아무것도 하지 않을 여유도 소중해요.
                 </T>
               </View>
-              <T style={{ color: C.muted, fontSize: 12, lineHeight: 21 }}>
+              <T style={{ color: C.muted, fontSize: 13, lineHeight: 21 }}>
                 내가 쓰고 싶은 시간만 모아요.{"\n"}모든 빈 시간을 채우지 않아도
                 괜찮아요.
               </T>

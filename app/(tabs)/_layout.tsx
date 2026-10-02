@@ -22,7 +22,7 @@ export default function TabLayout() {
           paddingBottom: Math.max(13, insets.bottom),
         },
         tabBarItemStyle: { minHeight: 52 },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: "600", marginTop: 4 },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: "600", marginTop: 4 },
         sceneStyle: { backgroundColor: C.bg },
       }}
     >

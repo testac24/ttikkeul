@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { View } from "react-native";
-import { TimeRecord } from "../../src/core/types";
+import { Pressable, View } from "react-native";
+import { DAY_LABELS, TimeRecord } from "../../src/core/types";
 import {
   addDays,
   availableMinutes,
@@ -17,8 +17,8 @@ import {
   Badge,
   Button,
   Card,
-  Chip,
   Empty,
+  Icon,
   Metric,
   Page,
   T,
@@ -26,6 +26,14 @@ import {
 import { RecordEditor, RecordRow } from "../../src/ui/forms";
 import { C, styles as s } from "../../src/ui/theme";
 import { DateField } from "../../src/ui/pickers";
+
+const stepper = {
+  width: 44,
+  height: 44,
+  borderRadius: 22,
+  alignItems: "center",
+  justifyContent: "center",
+} as const;
 
 export default function Records() {
   const { data, update, clearError } = useData();
@@ -40,9 +48,10 @@ export default function Records() {
         .sort((a, b) => a.startAt - b.startAt)
     : [];
   const confirmed = data.checkIns.find((c) => c.date === day);
+  const stripEnd =
+    validDay && addDays(day, 3) < dateKey() ? addDays(day, 3) : dateKey();
   return (
     <Page
-      eyebrow="LITTLE MOMENTS"
       title="흘려보내기 아쉬운 작은 시간"
       subtitle="하루를 전부 채울 필요 없이, 기억나는 순간만 남겨요."
       action={
@@ -56,39 +65,96 @@ export default function Records() {
         />
       }
     >
-      <Card>
-        <T style={[s.h3, { textAlign: "center" }]}>
-          {validDay ? prettyDate(day) : "날짜를 확인해 주세요"}
-        </T>
+      <Card style={{ gap: 12 }}>
         <View style={s.between}>
-          <Button
-            label="이전 날"
-            compact
-            variant="ghost"
-            icon="chevron-back"
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="이전 날"
             onPress={() => setDay(addDays(validDay ? day : dateKey(), -1))}
-          />
-          <Button
-            label="다음 날"
-            compact
-            variant="ghost"
-            icon="chevron-forward"
+            style={stepper}
+          >
+            <Icon name="chevron-back" size={20} />
+          </Pressable>
+          <T style={[s.h3, { textAlign: "center", flex: 1 }]}>
+            {validDay ? prettyDate(day) : "날짜를 확인해 주세요"}
+          </T>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="다음 날"
+            accessibilityState={{ disabled: !validDay || day >= dateKey() }}
             disabled={!validDay || day >= dateKey()}
             onPress={() => setDay(addDays(day, 1))}
-          />
+            style={[
+              stepper,
+              (!validDay || day >= dateKey()) && { opacity: 0.3 },
+            ]}
+          >
+            <Icon name="chevron-forward" size={20} />
+          </Pressable>
         </View>
-        <View style={s.wrap}>
-          {weekDates(addDays(dateKey(), -6)).map((d) => (
-            <Chip
-              key={d}
-              label={`${d.slice(5).replace("-", "/")} ${data.checkIns.some((c) => c.date === d) ? "· 확인" : ""}`}
-              selected={d === day}
-              onPress={() => setDay(d)}
-            />
-          ))}
+        <View style={{ flexDirection: "row", gap: 4 }}>
+          {weekDates(addDays(stripEnd, -6)).map((d) => {
+            const check = data.checkIns.find((c) => c.date === d),
+              selected = d === day,
+              weekday = DAY_LABELS[new Date(parseLocal(d, "12:00")).getDay()];
+            return (
+              <Pressable
+                key={d}
+                accessibilityRole="button"
+                accessibilityLabel={`${prettyDate(d, false)} ${weekday}요일${check ? (check.status === "none" ? ", 시간 없었음 확인" : ", 기록 확인") : ""}`}
+                accessibilityState={{ selected }}
+                onPress={() => setDay(d)}
+                style={{
+                  flex: 1,
+                  alignItems: "center",
+                  gap: 4,
+                  paddingVertical: 8,
+                  minHeight: 64,
+                  borderRadius: 14,
+                  backgroundColor: selected ? C.green : "transparent",
+                }}
+              >
+                <T
+                  style={{
+                    fontSize: 12,
+                    color: selected ? "#D1DDC9" : C.muted,
+                  }}
+                >
+                  {weekday}
+                </T>
+                <T
+                  style={{
+                    fontSize: 16,
+                    fontWeight: "600",
+                    color: selected ? C.white : C.ink,
+                  }}
+                >
+                  {Number(d.slice(8))}
+                </T>
+                <View
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: 3,
+                    backgroundColor: check
+                      ? selected
+                        ? C.white
+                        : check.status === "none"
+                          ? "#C99B70"
+                          : C.green
+                      : "transparent",
+                  }}
+                />
+              </Pressable>
+            );
+          })}
         </View>
+        <T style={[s.small, { textAlign: "center" }]}>
+          <T style={{ color: C.green, fontSize: 13 }}>●</T> 확인한 날 ·{" "}
+          <T style={{ color: "#C99B70", fontSize: 13 }}>●</T> 시간 없었던 날
+        </T>
         <Button
-          label={dateInput ? "날짜 입력 접기" : "다른 날짜 선택"}
+          label={dateInput ? "날짜 직접 고르기 접기" : "날짜 직접 고르기"}
           onPress={() => setDateInput(!dateInput)}
           variant="ghost"
           compact
@@ -172,7 +238,7 @@ export default function Records() {
         </View>
         <View style={s.between}>
           {["00:00", "06:00", "12:00", "18:00", "24:00"].map((t) => (
-            <T key={t} style={{ fontSize: 10, color: C.muted }}>
+            <T key={t} style={{ fontSize: 12, color: C.muted }}>
               {t}
             </T>
           ))}

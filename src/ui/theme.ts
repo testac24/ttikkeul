@@ -3,7 +3,7 @@ export const C = {
   bg: "#F6F5F0",
   paper: "#FFFefa",
   ink: "#293A31",
-  muted: "#6E786F",
+  muted: "#5E685F",
   green: "#315C46",
   greenDark: "#234632",
   light: "#E8EEE4",
@@ -40,7 +40,7 @@ export const styles = StyleSheet.create({
   h2: { fontSize: 20, lineHeight: 29, fontWeight: "700", letterSpacing: -0.5 },
   h3: { fontSize: 16, lineHeight: 24, fontWeight: "600" },
   body: { fontSize: 14, lineHeight: 23 },
-  small: { fontSize: 12, lineHeight: 20, color: C.muted },
+  small: { fontSize: 13, lineHeight: 20, color: C.muted },
   input: {
     minHeight: 49,
     backgroundColor: C.white,

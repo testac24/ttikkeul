@@ -1,6 +1,6 @@
 import { useNow } from "../../src/ui/useNow";
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import {
   Assignment,
@@ -31,7 +31,7 @@ import {
   Badge,
   Button,
   Card,
-  Chip,
+  Segmented,
   Empty,
   Icon,
   Metric,
@@ -47,9 +47,10 @@ import { DateField } from "../../src/ui/pickers";
 
 export default function Plan() {
   const { data, update, clearError } = useData();
-  const [tab, setTab] = useState(
+  const [tab, setTab] = useState<"times" | "week" | "tasks">(
       data.settings.phase === "active" ? "week" : "times",
     ),
+    [openRow, setOpenRow] = useState<string | null>(null),
     [editing, setEditing] = useState<AvailabilityRule | null>(null),
     [taskEditor, setTaskEditor] = useState<MicroTask | null | undefined>(),
     [plan, setPlan] = useState<PlanProposal | null>(null),
@@ -91,26 +92,76 @@ export default function Plan() {
     }
   };
   const current = activeSession(data);
+  const plannerCard = (
+    <Card style={{ backgroundColor: "#E9EFDF", borderWidth: 0 }}>
+      <View style={s.between}>
+        <T style={s.h2}>30%는, 여유로 남겨요.</T>
+        <Icon name="leaf-outline" size={26} />
+      </View>
+      <T style={{ color: C.green }}>
+        확인한 시간의 최대 70% 안에서만 과제를 배정해요. 준비 시간도 포함하고,
+        맞는 과제가 없으면 비워둬요.
+      </T>
+      <DateField
+        label="다음 7일의 시작 날짜"
+        value={start}
+        onChange={setStart}
+        min={dateKey()}
+      />
+      <T style={s.small}>
+        선택한 시작일부터 7일의 미래 계획을 검토해요. 과거 기록과 진행 중인
+        실행은 보존돼요.
+      </T>
+      {!o.sufficient && (
+        <Notice>
+          현재 기록으로는 임시 계획을 만들어요. 아직 확인하지 않은 날짜{" "}
+          {o.missing.length}일 · 관찰{" "}
+          {data.records.filter(safeConditions).length}건
+        </Notice>
+      )}
+      {!!previewError && <Notice error>{previewError}</Notice>}
+      <Button
+        label={
+          !o.sufficient
+            ? "임시 계획안 살펴보기"
+            : upcoming.length
+              ? "변경할 계획안 살펴보기"
+              : "7일 계획안 살펴보기"
+        }
+        onPress={createPreview}
+        disabled={confirmed.length === 0 || tasks.length === 0}
+        icon="sparkles-outline"
+      />
+      {!confirmed.length && (
+        <Button
+          label="사용할 시간 먼저 확인하기"
+          variant="ghost"
+          onPress={() => setTab("times")}
+        />
+      )}
+      {!tasks.length && (
+        <Button
+          label="작은 과제 먼저 만들기"
+          variant="ghost"
+          onPress={() => setTab("tasks")}
+        />
+      )}
+    </Card>
+  );
   return (
     <Page
-      eyebrow="A PLAN THAT FITS YOU"
       title="내 시간에 맞는 만큼만."
       subtitle="쓸 수 있는 시간을 확인하고, 여유를 남긴 계획을 만들어요."
     >
-      <View style={s.wrap}>
-        {[
-          ["times", "① 사용할 시간"],
-          ["week", "② 7일 계획"],
-          ["tasks", "작은 과제"],
-        ].map(([value, label]) => (
-          <Chip
-            key={value}
-            label={label}
-            selected={tab === value}
-            onPress={() => setTab(value)}
-          />
-        ))}
-      </View>
+      <Segmented
+        options={[
+          ["times", "사용할 시간"],
+          ["week", "7일 계획"],
+          ["tasks", "과제 목록"],
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
       {tab === "times" && (
         <>
           <Card>
@@ -238,129 +289,139 @@ export default function Plan() {
       )}
       {tab === "week" && (
         <>
-          <Card style={{ backgroundColor: "#E9EFDF", borderWidth: 0 }}>
-            <View style={s.between}>
-              <T style={s.h2}>30%는, 여유로 남겨요.</T>
-              <Icon name="leaf-outline" size={26} />
-            </View>
-            <T style={{ color: C.green }}>
-              확인한 시간의 최대 70% 안에서만 과제를 배정해요. 준비 시간도
-              포함하고, 맞는 과제가 없으면 비워둬요.
-            </T>
-            <DateField
-              label="다음 7일의 시작 날짜"
-              value={start}
-              onChange={setStart}
-              min={dateKey()}
-            />
-            <T style={s.small}>
-              선택한 시작일부터 7일의 미래 계획을 검토해요. 과거 기록과 진행
-              중인 실행은 보존돼요.
-            </T>
-            {!o.sufficient && (
-              <Notice>
-                현재 기록으로는 임시 계획을 만들어요. 아직 확인하지 않은 날짜{" "}
-                {o.missing.length}일 · 관찰{" "}
-                {data.records.filter(safeConditions).length}건
-              </Notice>
-            )}
-            {!!previewError && <Notice error>{previewError}</Notice>}
-            <Button
-              label={
-                !o.sufficient
-                  ? "임시 계획안 살펴보기"
-                  : upcoming.length
-                    ? "변경할 계획안 살펴보기"
-                    : "7일 계획안 살펴보기"
-              }
-              onPress={createPreview}
-              disabled={confirmed.length === 0 || tasks.length === 0}
-              icon="sparkles-outline"
-            />
-            {!confirmed.length && (
-              <Button
-                label="사용할 시간 먼저 확인하기"
-                variant="ghost"
-                onPress={() => setTab("times")}
-              />
-            )}
-            {!tasks.length && (
-              <Button
-                label="작은 과제 먼저 만들기"
-                variant="ghost"
-                onPress={() => setTab("tasks")}
-              />
-            )}
-          </Card>
+          {!upcoming.length && plannerCard}
           {!!data.settings.planStart && (
             <T style={s.small}>
-              적용한 계획 기간 · {data.settings.planStart} ~{" "}
-              {addDays(data.settings.planStart, 6)}
+              적용한 계획 기간 · {prettyDate(data.settings.planStart, false)} –{" "}
+              {prettyDate(addDays(data.settings.planStart, 6), false)}
               {data.settings.provisional ? " · 임시 계획" : ""}
             </T>
           )}
           <SectionTitle title={`앞으로의 작은 행동 · ${upcoming.length}`} />
           {upcoming.length ? (
-            upcoming.map((a) => {
-              const task = data.tasks.find((t) => t.id === a.taskId)!;
-              return (
-                <Card key={a.id}>
-                  <View style={s.between}>
-                    <Badge>
-                      {prettyDate(dateKey(a.startAt), false)} ·{" "}
-                      {timeLabel(a.startAt)}
-                    </Badge>
-                    <T style={s.small}>
-                      {task.minutes}분 + 준비 {task.setupMinutes}분
-                    </T>
-                  </View>
-                  <T style={s.h3}>{task.title}</T>
-                  <T style={{ fontSize: 12, color: C.muted }}>{a.reason}</T>
-                  <View style={s.wrap}>
-                    <Button
-                      label="과제 보기"
-                      variant="secondary"
-                      compact
-                      onPress={() =>
-                        router.push({
-                          pathname: "/task/[id]",
-                          params: { id: task.id, assignmentId: a.id },
-                        })
-                      }
-                    />
-                    <Button
-                      label="시간 이동"
-                      variant="ghost"
-                      compact
-                      disabled={current?.taskId === task.id}
-                      onPress={() => setMoving(a)}
-                    />
-                    <Button
-                      label="배정 제외"
-                      variant="ghost"
-                      compact
-                      disabled={current?.taskId === task.id}
-                      onPress={() => {
-                        void update((d) => ({
-                          ...d,
-                          assignments: d.assignments.map((row) =>
-                            row.id === a.id
-                              ? { ...row, status: "excluded" }
-                              : row,
-                          ),
-                        }));
-                      }}
-                    />
-                  </View>
-                </Card>
-              );
-            })
+            [...new Set(upcoming.map((a) => dateKey(a.startAt)))].map((day) => (
+              <Card key={day} style={{ gap: 4, paddingVertical: 16 }}>
+                <T
+                  accessibilityRole="header"
+                  style={{ fontSize: 14, fontWeight: "700", color: C.green }}
+                >
+                  {prettyDate(day)}
+                </T>
+                {upcoming
+                  .filter((a) => dateKey(a.startAt) === day)
+                  .map((a, i) => {
+                    const task = data.tasks.find((t) => t.id === a.taskId)!;
+                    const locked = current?.taskId === task.id,
+                      open = openRow === a.id;
+                    return (
+                      <View
+                        key={a.id}
+                        style={{
+                          borderTopWidth: i ? 1 : 0,
+                          borderTopColor: C.line,
+                          paddingTop: i ? 12 : 8,
+                          paddingBottom: 8,
+                          gap: 8,
+                        }}
+                      >
+                        <View style={{ flexDirection: "row", gap: 12 }}>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`${timeLabel(a.startAt)} ${task.title}, ${task.minutes}분. 과제 보기`}
+                            onPress={() =>
+                              router.push({
+                                pathname: "/task/[id]",
+                                params: { id: task.id, assignmentId: a.id },
+                              })
+                            }
+                            style={({ pressed }) => ({
+                              flex: 1,
+                              flexDirection: "row",
+                              gap: 12,
+                              opacity: pressed ? 0.6 : 1,
+                            })}
+                          >
+                            <T
+                              style={{
+                                width: 46,
+                                fontSize: 15,
+                                fontWeight: "700",
+                                color: C.ink,
+                              }}
+                            >
+                              {timeLabel(a.startAt)}
+                            </T>
+                            <View style={{ flex: 1, gap: 3 }}>
+                              <T style={{ fontSize: 15, fontWeight: "600" }}>
+                                {task.title}
+                              </T>
+                              <T style={s.small}>
+                                {task.minutes}분 · {a.situation}
+                              </T>
+                            </View>
+                          </Pressable>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="일정 옵션"
+                            accessibilityState={{ expanded: open }}
+                            onPress={() => setOpenRow(open ? null : a.id)}
+                            style={{
+                              width: 44,
+                              height: 44,
+                              marginTop: -8,
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            <Icon
+                              name={open ? "chevron-up" : "ellipsis-horizontal"}
+                              size={20}
+                            />
+                          </Pressable>
+                        </View>
+                        {open && (
+                          <View style={{ paddingLeft: 58, gap: 6 }}>
+                            <T style={s.small}>{a.reason}</T>
+                            <View style={s.wrap}>
+                              <Button
+                                label="시간 이동"
+                                variant="secondary"
+                                compact
+                                disabled={locked}
+                                onPress={() => setMoving(a)}
+                              />
+                              <Button
+                                label="배정 제외"
+                                variant="ghost"
+                                compact
+                                disabled={locked}
+                                onPress={() => {
+                                  setOpenRow(null);
+                                  void update((d) => ({
+                                    ...d,
+                                    assignments: d.assignments.map((row) =>
+                                      row.id === a.id
+                                        ? { ...row, status: "excluded" }
+                                        : row,
+                                    ),
+                                  }));
+                                }}
+                              />
+                            </View>
+                          </View>
+                        )}
+                      </View>
+                    );
+                  })}
+              </Card>
+            ))
           ) : (
             <Empty
               title="아직 채우지 않은 시간"
               text="시간대를 확인한 후 계획안을 살펴보고 적용해 주세요. 조건에 맞는 과제가 없는 시간은 비워둬요."
             />
           )}
+          {upcoming.length > 0 && plannerCard}
           {past.length > 0 && (
             <Card>
               <T style={s.h3}>
@@ -424,7 +485,7 @@ export default function Plan() {
           {(showAllTasks ? tasks : tasks.slice(0, 12)).map((task, i) => (
             <Card key={task.id}>
               <View style={s.between}>
-                <T style={{ color: C.muted, fontSize: 12 }}>
+                <T style={{ color: C.muted, fontSize: 13 }}>
                   STEP {String(i + 1).padStart(2, "0")}
                 </T>
                 <Badge peach={task.status === "partial"}>

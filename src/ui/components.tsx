@@ -161,6 +161,63 @@ export function Chip({
     </Pressable>
   );
 }
+// iOS-style segmented control: equal widths, one obvious selection.
+export function Segmented<V extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: [V, string][];
+  value: V;
+  onChange: (value: V) => void;
+}) {
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={{
+        flexDirection: "row",
+        backgroundColor: "#E7EAE2",
+        borderRadius: 12,
+        padding: 3,
+      }}
+    >
+      {options.map(([v, label]) => {
+        const selected = v === value;
+        return (
+          <Pressable
+            key={v}
+            accessibilityRole="tab"
+            accessibilityLabel={label}
+            accessibilityState={{ selected }}
+            onPress={() => onChange(v)}
+            style={{
+              flex: 1,
+              minHeight: 40,
+              borderRadius: 10,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: selected ? C.white : "transparent",
+              shadowColor: "#000",
+              shadowOpacity: selected ? 0.08 : 0,
+              shadowRadius: 4,
+              shadowOffset: { width: 0, height: 1 },
+            }}
+          >
+            <T
+              style={{
+                fontSize: 14,
+                fontWeight: selected ? "700" : "500",
+                color: selected ? C.ink : C.muted,
+              }}
+            >
+              {label}
+            </T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 export function Badge({
   children,
   peach = false,
@@ -180,7 +237,7 @@ export function Badge({
     >
       <T
         style={{
-          fontSize: 11,
+          fontSize: 13,
           lineHeight: 18,
           color: peach ? "#815237" : C.green,
           fontWeight: "600",
@@ -311,13 +368,11 @@ export function Page({
   children,
   title,
   subtitle,
-  eyebrow,
   action,
 }: {
   children: React.ReactNode;
   title: string;
   subtitle?: string;
-  eyebrow?: string;
   action?: React.ReactNode;
 }) {
   const { width } = useWindowDimensions();
@@ -326,7 +381,7 @@ export function Page({
       style={{ flex: 1, backgroundColor: C.bg }}
       contentContainerStyle={{
         paddingHorizontal: width < 500 ? 20 : 36,
-        paddingTop: 28,
+        paddingTop: 22,
         paddingBottom: 40,
       }}
       keyboardShouldPersistTaps="handled"
@@ -338,18 +393,6 @@ export function Page({
           style={[s.between, { alignItems: "flex-start", flexWrap: "wrap" }]}
         >
           <View style={{ gap: 6, flexShrink: 1 }}>
-            {!!eyebrow && (
-              <T
-                style={{
-                  color: C.muted,
-                  fontSize: 11,
-                  letterSpacing: 1.8,
-                  fontWeight: "600",
-                }}
-              >
-                {eyebrow}
-              </T>
-            )}
             <T accessibilityRole="header" style={s.title}>
               {title}
             </T>
@@ -378,8 +421,12 @@ export function Columns({
         alignItems: "stretch",
       }}
     >
-      <View style={{ flex: 1.45, gap: 22 }}>{left}</View>
-      <View style={{ flex: 1, gap: 22 }}>{right}</View>
+      <View style={{ flex: width >= 850 ? 1.45 : undefined, gap: 22 }}>
+        {left}
+      </View>
+      <View style={{ flex: width >= 850 ? 1 : undefined, gap: 22 }}>
+        {right}
+      </View>
     </View>
   );
 }
@@ -396,10 +443,12 @@ export function Sheet({
 }) {
   const inset = useSafeAreaInsets();
   const { error } = useApp();
+  const { width } = useWindowDimensions();
+  const phone = width < 600;
   return (
     <Modal
       visible={visible}
-      animationType="fade"
+      animationType={phone ? "slide" : "fade"}
       transparent
       onRequestClose={onClose}
     >
@@ -408,28 +457,48 @@ export function Sheet({
         style={{
           flex: 1,
           backgroundColor: "#15261966",
-          justifyContent: "center",
-          padding: 16,
+          justifyContent: phone ? "flex-end" : "center",
+          padding: phone ? 0 : 16,
           paddingTop: Math.max(inset.top, 16),
-          paddingBottom: Math.max(inset.bottom, 16),
+          paddingBottom: phone ? 0 : Math.max(inset.bottom, 16),
         }}
       >
+        <Pressable
+          accessibilityLabel="닫기"
+          onPress={onClose}
+          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+        />
         <View
           accessibilityViewIsModal
           style={{
             backgroundColor: C.bg,
             borderRadius: 25,
+            borderBottomLeftRadius: phone ? 0 : 25,
+            borderBottomRightRadius: phone ? 0 : 25,
             width: "100%",
-            maxWidth: 550,
-            maxHeight: "100%",
+            maxWidth: phone ? undefined : 550,
+            maxHeight: phone ? "92%" : "100%",
             alignSelf: "center",
             overflow: "hidden",
+            paddingBottom: phone ? inset.bottom : 0,
           }}
         >
+          {phone && (
+            <View
+              style={{
+                width: 36,
+                height: 5,
+                borderRadius: 3,
+                backgroundColor: "#C9CFC4",
+                alignSelf: "center",
+                marginTop: 8,
+              }}
+            />
+          )}
           <View
             style={{
               paddingHorizontal: 22,
-              paddingTop: 16,
+              paddingTop: phone ? 8 : 16,
               paddingBottom: 12,
               ...s.between,
             }}
@@ -496,7 +565,7 @@ export function Brand({ large = false }: { large?: boolean }) {
       <T
         style={{
           fontWeight: "800",
-          fontSize: large ? 32 : 25,
+          fontSize: large ? 32 : 22,
           lineHeight: 37,
           letterSpacing: -1.5,
         }}
@@ -523,7 +592,7 @@ export function Header({ back = false }: { back?: boolean }) {
           maxWidth: 1100,
           width: "100%",
           alignSelf: "center",
-          minHeight: 78,
+          minHeight: 60,
           ...s.between,
         }}
       >
@@ -541,14 +610,32 @@ export function Header({ back = false }: { back?: boolean }) {
           )}
           <Brand />
           {width > 600 && (
-            <T style={{ fontSize: 12, color: C.muted, marginLeft: 8 }}>
+            <T style={{ fontSize: 13, color: C.muted, marginLeft: 8 }}>
               작은 시간, 원하는 나
             </T>
           )}
         </View>
         <View style={s.row}>
+          {data?.settings.isDemo && (
+            <Pressable
+              onPress={() => router.push("/settings")}
+              accessibilityRole="button"
+              accessibilityLabel="샘플 모드. 실제 기록과 따로 저장돼요. 눌러서 샘플 나가기"
+              style={{
+                backgroundColor: C.peach,
+                borderRadius: 999,
+                paddingHorizontal: 12,
+                minHeight: 32,
+                justifyContent: "center",
+              }}
+            >
+              <T style={{ color: "#815237", fontSize: 13, fontWeight: "600" }}>
+                샘플 모드
+              </T>
+            </Pressable>
+          )}
           {width > 600 && (
-            <T style={{ color: C.muted, fontSize: 12 }}>
+            <T style={{ color: C.muted, fontSize: 13 }}>
               {prettyDate(dateKey())}
             </T>
           )}
@@ -562,25 +649,6 @@ export function Header({ back = false }: { back?: boolean }) {
           </Pressable>
         </View>
       </View>
-      {data?.settings.isDemo && (
-        <View
-          style={{
-            backgroundColor: C.peach,
-            paddingHorizontal: 14,
-            paddingVertical: 9,
-            marginBottom: 12,
-            borderRadius: 9,
-            maxWidth: 1100,
-            width: "100%",
-            alignSelf: "center",
-            ...s.between,
-          }}
-        >
-          <T style={{ color: "#815237", fontSize: 12 }}>
-            샘플로 둘러보는 중 · 실제 기록과 따로 저장돼요
-          </T>
-        </View>
-      )}
     </View>
   );
 }
@@ -602,7 +670,7 @@ export function GoalProgress() {
   return (
     <View style={{ gap: 10 }}>
       <View style={s.between}>
-        <T style={{ color: C.muted, fontSize: 12 }}>
+        <T style={{ color: C.muted, fontSize: 13 }}>
           차곡차곡 쌓인 {data.goal?.unit}
         </T>
         <T style={{ fontSize: 13, fontWeight: "700", color: C.green }}>
@@ -638,7 +706,7 @@ export function Metric({
 }) {
   return (
     <View style={[{ gap: 6 }, style]}>
-      <T style={{ color: C.muted, fontSize: 12 }}>{label}</T>
+      <T style={{ color: C.muted, fontSize: 13 }}>{label}</T>
       <T
         style={{
           fontSize: 32,

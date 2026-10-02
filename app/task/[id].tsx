@@ -43,11 +43,7 @@ export default function TaskDetail() {
       .map((id) => data.tasks.find((t) => t.id === id))
       .filter((t) => !!t);
   return (
-    <Page
-      eyebrow="JUST THIS ONE THING"
-      title={task.title}
-      subtitle="지금은 이것 하나면 충분해요."
-    >
+    <Page title={task.title} subtitle="지금은 이것 하나면 충분해요.">
       <Columns
         left={
           <>
@@ -95,7 +91,7 @@ export default function TaskDetail() {
                     gap: 7,
                   }}
                 >
-                  <T style={{ fontSize: 12, color: "#856C50" }}>
+                  <T style={{ fontSize: 13, color: "#856C50" }}>
                     내가 이어가던 내용
                   </T>
                   <T selectable>{task.draft}</T>

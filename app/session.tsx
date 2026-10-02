@@ -117,7 +117,6 @@ export default function Session() {
   };
   return (
     <Page
-      eyebrow={finishing ? "LEAVE A LITTLE SOMETHING" : "ONE SMALL ACTION"}
       title={finishing ? "어떤 시간을 보냈나요?" : "오직, 지금의 작은 행동."}
       subtitle={task.title}
     >

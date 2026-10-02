@@ -59,7 +59,7 @@ export default function Welcome() {
             }}
           >
             <View style={{ flex: 1, width: "100%", gap: 22 }}>
-              <Badge>SMALL MOMENTS, MEANINGFUL DAYS</Badge>
+              <Badge>자투리 시간으로 이루는 작은 목표</Badge>
               <T
                 style={{
                   fontSize: width > 800 ? 42 : 32,
@@ -89,7 +89,7 @@ export default function Welcome() {
                   icon="play-circle-outline"
                 />
               </View>
-              <T style={{ color: C.muted, fontSize: 12 }}>
+              <T style={{ color: C.muted, fontSize: 13 }}>
                 가입 없이 시작해요. 기록은 이 기기에 저장돼요.
               </T>
             </View>
@@ -117,7 +117,7 @@ export default function Welcome() {
                   <T
                     style={{
                       color: "#829376",
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: "700",
                       width: 24,
                     }}
@@ -129,7 +129,7 @@ export default function Welcome() {
               ))}
               <View style={{ ...s.row, marginTop: 7 }}>
                 <Icon name="leaf-outline" size={16} />
-                <T style={{ fontSize: 12, color: C.muted }}>
+                <T style={{ fontSize: 13, color: C.muted }}>
                   쉬고 싶은 시간은 그대로 남겨두어요.
                 </T>
               </View>

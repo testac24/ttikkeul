@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { FEEDBACK_LABELS } from "../../src/core/types";
 import { addDays, dateKey, prettyDate } from "../../src/core/time";
@@ -21,6 +21,17 @@ import {
 import { C, styles as s } from "../../src/ui/theme";
 import { ArchivedGoals, GoalCompleteCard } from "../../src/ui/goal";
 
+const stepper = {
+  width: 44,
+  height: 44,
+  borderRadius: 22,
+  backgroundColor: C.paper,
+  borderWidth: 1,
+  borderColor: C.line,
+  alignItems: "center",
+  justifyContent: "center",
+} as const;
+
 export default function Growth() {
   const { data } = useData();
   const [from, setFrom] = useState(addDays(dateKey(), -6));
@@ -28,30 +39,32 @@ export default function Growth() {
     max = Math.max(1, ...r.days.map((d) => d.minutes));
   return (
     <Page
-      eyebrow="SMALL THINGS ADD UP"
       title="조금씩, 나의 것이 되는 중."
       subtitle="시간을 쓴 것과 실제로 남긴 결과를 함께 돌아봐요."
     >
       <GoalCompleteCard />
-      <View style={s.between}>
-        <Button
-          label="이전 7일"
-          compact
-          variant="ghost"
-          icon="chevron-back"
+      <View style={[s.between, { gap: 4 }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="이전 7일"
           onPress={() => setFrom(addDays(from, -7))}
-        />
-        <T style={{ fontWeight: "600", textAlign: "center", flex: 1 }}>
+          style={stepper}
+        >
+          <Icon name="chevron-back" size={20} />
+        </Pressable>
+        <T style={{ fontWeight: "700", textAlign: "center", flex: 1 }}>
           {prettyDate(from, false)} – {prettyDate(addDays(from, 6), false)}
         </T>
-        <Button
-          label="다음 7일"
-          compact
-          variant="ghost"
-          icon="chevron-forward"
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="다음 7일"
+          accessibilityState={{ disabled: addDays(from, 6) >= dateKey() }}
           disabled={addDays(from, 6) >= dateKey()}
           onPress={() => setFrom(addDays(from, 7))}
-        />
+          style={[stepper, addDays(from, 6) >= dateKey() && { opacity: 0.3 }]}
+        >
+          <Icon name="chevron-forward" size={20} />
+        </Pressable>
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14 }}>
         {[
@@ -141,7 +154,7 @@ export default function Growth() {
                         gap: 6,
                       }}
                     >
-                      <T style={{ fontSize: 11, color: C.green }}>
+                      <T style={{ fontSize: 12, color: C.green }}>
                         {day.minutes ? Math.round(day.minutes * 10) / 10 : ""}
                       </T>
                       <View
@@ -156,7 +169,7 @@ export default function Growth() {
                           backgroundColor: day.minutes ? C.green : C.line,
                         }}
                       />
-                      <T style={{ fontSize: 10, color: C.muted }}>
+                      <T style={{ fontSize: 12, color: C.muted }}>
                         {day.date.slice(5).replace("-", "/")}
                       </T>
                     </View>
@@ -176,7 +189,7 @@ export default function Growth() {
               <Icon name="leaf-outline" size={24} />
               <T style={s.h2}>{data.goal?.name}</T>
               <GoalProgress />
-              <T style={{ fontSize: 12, color: C.green }}>
+              <T style={{ fontSize: 13, color: C.green }}>
                 목표 시작 이후 전체 누적 {data.outcomes.length}개 · 이 기간
                 마지막 날까지 {r.cumulative}개
               </T>
