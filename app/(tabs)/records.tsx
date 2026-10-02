@@ -19,13 +19,13 @@ import {
   Card,
   Chip,
   Empty,
-  Field,
   Metric,
   Page,
   T,
 } from "../../src/ui/components";
 import { RecordEditor, RecordRow } from "../../src/ui/forms";
 import { C, styles as s } from "../../src/ui/theme";
+import { DateField } from "../../src/ui/pickers";
 
 export default function Records() {
   const { data, update, clearError } = useData();
@@ -95,11 +95,11 @@ export default function Records() {
           icon="calendar-outline"
         />
         {dateInput && (
-          <Field
+          <DateField
             label="기록 날짜"
             value={day}
-            onChangeText={setDay}
-            placeholder="YYYY-MM-DD"
+            onChange={setDay}
+            max={dateKey()}
           />
         )}
       </Card>

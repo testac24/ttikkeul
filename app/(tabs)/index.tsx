@@ -31,6 +31,7 @@ import {
 } from "../../src/ui/components";
 import { QuickRecommend, RecordEditor, RecordRow } from "../../src/ui/forms";
 import { C, styles as s } from "../../src/ui/theme";
+import { GoalCompleteCard } from "../../src/ui/goal";
 
 export default function Today() {
   const { data, clearError } = useData();
@@ -83,6 +84,7 @@ export default function Today() {
           </View>
         </Card>
       )}
+      <GoalCompleteCard />
       {data.settings.provisional && (
         <Notice>
           현재 계획은 제한된 관찰 기록으로 만든 임시 계획이에요. 기록을 더

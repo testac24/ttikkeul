@@ -33,7 +33,6 @@ import {
   Card,
   Chip,
   Empty,
-  Field,
   Icon,
   Metric,
   Notice,
@@ -44,6 +43,7 @@ import {
 } from "../../src/ui/components";
 import { CustomTaskEditor, RuleEditor } from "../../src/ui/forms";
 import { C, styles as s } from "../../src/ui/theme";
+import { DateField } from "../../src/ui/pickers";
 
 export default function Plan() {
   const { data, update, clearError } = useData();
@@ -247,11 +247,11 @@ export default function Plan() {
               확인한 시간의 최대 70% 안에서만 과제를 배정해요. 준비 시간도
               포함하고, 맞는 과제가 없으면 비워둬요.
             </T>
-            <Field
+            <DateField
               label="다음 7일의 시작 날짜"
               value={start}
-              onChangeText={setStart}
-              placeholder="YYYY-MM-DD"
+              onChange={setStart}
+              min={dateKey()}
             />
             <T style={s.small}>
               선택한 시작일부터 7일의 미래 계획을 검토해요. 과거 기록과 진행

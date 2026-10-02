@@ -64,7 +64,7 @@ export function makeDemo(now = Date.now()): AppData {
       record(day, "12:40", 10 + (i % 2) * 5, "점심 후", ["screen", "type"]),
     );
     data.records.push(
-      record(day, "18:30", 15, "퇴근길", ["screen"], "available", 0),
+      record(day, "18:30", 15, "걸어서 퇴근", ["listen"], "available", 0),
     );
     data.records.push(
       record(day, "21:00", 20, "집에서 쉬기", ["screen"], "rest", 0),

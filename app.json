@@ -6,7 +6,11 @@
     "scheme": "ttikkeul",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "plugins": ["expo-router", "expo-font"],
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "@react-native-community/datetimepicker"
+    ],
     "web": {
       "bundler": "metro",
       "output": "single",

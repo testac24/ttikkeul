@@ -34,7 +34,6 @@ export function fits(task: MicroTask, conditions: Conditions, minutes: number) {
   return (
     !task.archived &&
     safeConditions(conditions) &&
-    conditions.actions.some((a) => a === "screen" || a === "type") &&
     task.minutes + task.setupMinutes <= minutes &&
     task.focus <= conditions.focus &&
     task.actions.every((a) => conditions.actions.includes(a))

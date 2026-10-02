@@ -46,6 +46,7 @@ import {
 } from "../src/core/storage";
 import { generateTasks } from "../src/core/tasks";
 import {
+  archiveGoal,
   checkIn,
   removeCustomTask,
   saveCustomTask,
@@ -226,7 +227,7 @@ test("과제 및 준비 시간 모두 길이에 맞아야 한다", () => {
   assert.equal(fits(task("x"), c, 5), false);
   assert.equal(fits(task("x"), c, 6), true);
 });
-test("행동·집중 조건 불일치와 음성 전용 시간 제외", () => {
+test("행동·집중 조건 불일치 제외, 듣기 시간에는 듣기 과제만", () => {
   assert.equal(
     fits(task("x", { actions: ["type"] }), { ...c, actions: ["screen"] }, 20),
     false,
@@ -235,6 +236,10 @@ test("행동·집중 조건 불일치와 음성 전용 시간 제외", () => {
   const s = state();
   s.rules = [rule("r", { actions: ["listen"] })];
   assert.equal(createPlan(s, start, NOW).added.length, 0);
+  s.tasks.push(task("l", { actions: ["listen"], focus: 0, prerequisites: [] }));
+  const added = createPlan(s, start, NOW).added;
+  assert.ok(added.length > 0);
+  assert.ok(added.every((a) => a.taskId === "l"));
 });
 test("100분 확인 시간에서 준비 포함 70분을 넘지 않는다", () => {
   const s = state();
@@ -499,8 +504,10 @@ test("데모도 같은 분석·배정·결과 함수와 검증 스키마 사용"
 });
 test("기본 목표 템플릿에 실제 콘텐츠·완료 기준·의존관계 제공", () => {
   const english = generateTasks(goal);
-  assert.equal(english.length, 80);
-  assert.ok(english.every((t) => t.content && t.criterion));
+  assert.equal(english.length, 100);
+  const practice = english.filter((t) => !t.actions.includes("listen"));
+  assert.equal(practice.length, 80);
+  assert.ok(practice.every((t) => t.content && t.criterion));
   assert.equal(english.filter((t) => t.outputKey).length, 20);
   for (const type of ["reading", "writing"] as const) {
     const tasks = generateTasks({ ...goal, type, target: 2 });
@@ -565,11 +572,11 @@ test("검토 중 시작 시각이 지난 계획은 적용 전에 다시 확인�
     p = createPlan(s, start, NOW);
   assert.throws(() => applyPlan(s, p, p.added[0].startAt + 1), /시작 시각/);
 });
-test("듣기와 소리 내기만 가능한 시간에는 음성 없는 과제를 배정하지 않는다", () => {
+test("듣기만 가능한 시간에는 소리 내기가 필요한 과제를 배정하지 않는다", () => {
   assert.equal(
     fits(
       task("voice", { actions: ["speak"] }),
-      { ...c, actions: ["listen", "speak"] },
+      { ...c, actions: ["listen"] },
       15,
     ),
     false,
@@ -665,4 +672,50 @@ test("기본 목표의 과제 제목은 서로 구분된다", () => {
     });
     assert.equal(new Set(tasks.map((t) => t.title)).size, tasks.length);
   }
+});
+
+test("영어 목표는 선행 조건 없는 듣기 과제를 함께 만든다", () => {
+  const tasks = generateTasks({
+    ...goal,
+    type: "english",
+    target: 4,
+    material: "내 팟캐스트",
+  });
+  const listen = tasks.filter((t) => t.actions.includes("listen"));
+  assert.equal(listen.length, 4);
+  assert.ok(listen.every((t) => t.prerequisites.length === 0 && !t.outputKey));
+  assert.ok(listen[0].instructions.includes("내 팟캐스트"));
+});
+
+test("목표를 마무리하면 결과물은 보관하고 시간 기록과 시간대는 이어간다", () => {
+  const s = {
+    ...state(),
+    records: [rec("a", "2026-09-19", "08:00", 10)],
+    outcomes: [
+      { id: "o", goalId: "g", taskId: "t0", text: "내 문장", createdAt: NOW },
+    ],
+    settings: { ...state().settings, phase: "active" as const },
+  };
+  const next = archiveGoal(s, "completed", NOW);
+  assert.equal(next.goal, null);
+  assert.equal(next.tasks.length, 0);
+  assert.equal(next.outcomes.length, 0);
+  assert.equal(next.records.length, 1);
+  assert.equal(next.rules.length, 1);
+  assert.equal(next.settings.phase, "planning");
+  assert.equal(next.archivedGoals?.[0].outcomes[0].text, "내 문장");
+  assert.deepEqual(decodeData(JSON.stringify(next), "real"), next);
+  const again = saveGoal(next, {
+    ...goal,
+    id: "g2",
+    type: "writing",
+    target: 2,
+  });
+  assert.equal(again.settings.phase, "planning");
+  assert.equal(again.archivedGoals?.length, 1);
+});
+
+test("진행 중인 실행이 있으면 목표를 마무리하지 않는다", () => {
+  const s = startSession(state(), "t0", undefined, NOW);
+  assert.throws(() => archiveGoal(s, "paused", NOW), /진행 중/);
 });

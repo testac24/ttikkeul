@@ -19,6 +19,7 @@ import {
   T,
 } from "../../src/ui/components";
 import { C, styles as s } from "../../src/ui/theme";
+import { ArchivedGoals, GoalCompleteCard } from "../../src/ui/goal";
 
 export default function Growth() {
   const { data } = useData();
@@ -31,6 +32,7 @@ export default function Growth() {
       title="조금씩, 나의 것이 되는 중."
       subtitle="시간을 쓴 것과 실제로 남긴 결과를 함께 돌아봐요."
     >
+      <GoalCompleteCard />
       <View style={s.between}>
         <Button
           label="이전 7일"
@@ -250,6 +252,7 @@ export default function Growth() {
                 onPress={() => router.push("/plan")}
               />
             </Card>
+            <ArchivedGoals />
           </>
         }
       />

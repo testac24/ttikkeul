@@ -15,6 +15,7 @@ import {
 } from "../src/ui/components";
 import { GoalEditor } from "../src/ui/forms";
 import { BackupCard } from "../src/ui/backup";
+import { FinishGoalButton } from "../src/ui/goal";
 import { C, styles as s } from "../src/ui/theme";
 
 export default function Settings() {
@@ -51,6 +52,7 @@ export default function Settings() {
                   }}
                   variant="secondary"
                 />
+                {!data.settings.isDemo && <FinishGoalButton />}
               </Card>
             )}
             <Card>

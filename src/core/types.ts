@@ -92,6 +92,16 @@ export interface Outcome {
   text: string;
   createdAt: number;
 }
+// A finished or set-aside goal. Self-contained snapshot: its tasks, plans and
+// sessions leave the active tables, but the results the user made are kept.
+export interface GoalArchive {
+  goal: Goal;
+  endedAt: number;
+  reason: "completed" | "paused";
+  outcomes: Outcome[];
+  completedTasks: number;
+  executedMinutes: number;
+}
 export interface AppSettings {
   observationStart: string | null;
   phase: "onboarding" | "observing" | "planning" | "active";
@@ -111,6 +121,7 @@ export interface AppData {
   assignments: Assignment[];
   sessions: ExecutionSession[];
   outcomes: Outcome[];
+  archivedGoals?: GoalArchive[];
   settings: AppSettings;
   revision: number;
 }

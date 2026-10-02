@@ -3,6 +3,7 @@ import {
   AvailabilityRule,
   DailyCheckIn,
   Goal,
+  GoalArchive,
   MicroTask,
   TimeRecord,
 } from "./types";
@@ -74,6 +75,45 @@ export function saveGoal(data: AppData, goal: Goal): AppData {
         data.settings.phase === "onboarding"
           ? "observing"
           : data.settings.phase,
+    },
+  };
+}
+// Finish or set aside the current goal. Time records, check-ins and confirmed
+// time slots describe the user's life, not the goal, so they stay for the next one.
+export function archiveGoal(
+  data: AppData,
+  reason: GoalArchive["reason"],
+  now = Date.now(),
+): AppData {
+  const goal = data.goal;
+  if (!goal) throw new Error("마무리할 목표가 없어요.");
+  if (activeSession(data))
+    throw new Error(
+      "진행 중인 실행을 먼저 끝내 주세요. 그다음 목표를 마무리할 수 있어요.",
+    );
+  const archive: GoalArchive = {
+    goal,
+    endedAt: now,
+    reason,
+    outcomes: data.outcomes.filter((o) => o.goalId === goal.id),
+    completedTasks: data.tasks.filter((t) => t.status === "completed").length,
+    executedMinutes: Math.round(
+      data.sessions.reduce((sum, s) => sum + (s.actualMs ?? 0), 0) / 60000,
+    ),
+  };
+  const { planStart, ...settings } = data.settings;
+  return {
+    ...data,
+    goal: null,
+    tasks: [],
+    assignments: [],
+    sessions: [],
+    outcomes: [],
+    archivedGoals: [archive, ...(data.archivedGoals ?? [])],
+    settings: {
+      ...settings,
+      phase:
+        data.settings.phase === "active" ? "planning" : data.settings.phase,
     },
   };
 }
@@ -195,10 +235,8 @@ export function saveCustomTask(data: AppData, task: MicroTask): AppData {
     throw new Error("제목, 행동 안내, 완료 기준을 모두 적어 주세요.");
   if (![3, 5, 10, 15].includes(task.minutes))
     throw new Error("예상 시간은 3·5·10·15분 중 선택해 주세요.");
-  if (!task.actions.some((a) => a === "screen" || a === "type"))
-    throw new Error(
-      "첫 버전은 음성 재생을 제공하지 않아요. 직접 실행할 수 있는 행동 조건을 선택해 주세요.",
-    );
+  if (!task.actions.length)
+    throw new Error("이 과제에 필요한 행동을 하나 이상 골라 주세요.");
   if (
     activeSession(data)?.taskId === task.id ||
     data.tasks.find((t) => t.id === task.id)?.status === "completed"

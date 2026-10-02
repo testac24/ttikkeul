@@ -294,5 +294,30 @@ export function generateTasks(goal: Goal): MicroTask[] {
       );
     }
   }
+  if (goal.type === "english") {
+    // Listening uses the user's own podcast or video, like reading uses their own
+    // book, so listen-only moments (walking, crowded commute) can be matched too.
+    const source = goal.material?.trim()
+      ? `(${goal.material.trim()})`
+      : "(팟캐스트·영상 등)";
+    for (let i = 0; i < Math.min(goal.target, GOAL_DEFAULTS.english.max); i++) {
+      const minutes = i % 2 ? 10 : 5;
+      result.push({
+        id: `${goal.id}_listen_${i}`,
+        goalId: goal.id,
+        title: `영어 듣기 · ${i + 1}번째 (${minutes}분)`,
+        instructions: `내가 고른 영어 자료${source}를 ${minutes}분 들어요. 다 알아듣지 않아도 괜찮아요. 귀에 남은 표현이 있으면 기억해 두세요.`,
+        minutes,
+        setupMinutes: 1,
+        criterion: `영어 자료를 ${minutes}분 동안 직접 들었어요.`,
+        actions: ["listen"],
+        focus: 0,
+        prerequisites: [],
+        format: "check",
+        status: "pending",
+        draft: "",
+      });
+    }
+  }
   return result;
 }

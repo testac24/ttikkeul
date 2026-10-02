@@ -46,6 +46,7 @@ import {
   T,
 } from "./components";
 import { C, styles as s } from "./theme";
+import { DateField, TimeField } from "./pickers";
 
 export const DEFAULT_CONDITIONS: Conditions = {
   situation: "출근길",
@@ -258,6 +259,15 @@ export function GoalEditor({
         placeholder="내가 이루고 싶은 작은 목표"
         maxLength={100}
       />
+      {type === "english" && (
+        <Field
+          label="듣고 싶은 영어 자료 · 선택"
+          value={material}
+          onChangeText={setMaterial}
+          placeholder="예: 좋아하는 영어 팟캐스트, 유튜브 채널"
+          help="걷거나 이동하며 듣기만 가능한 시간에는 이 자료를 듣는 과제를 배정해요. 앱이 소리를 재생하지는 않아요."
+        />
+      )}
       {type === "reading" && (
         <Field
           label="내가 읽을 책"
@@ -285,13 +295,13 @@ export function GoalEditor({
           />
         </View>
       </View>
-      <Field
+      <DateField
         label="희망 기한 · 선택"
         value={deadline}
-        onChangeText={setDeadline}
-        placeholder="YYYY-MM-DD"
+        onChange={setDeadline}
+        min={dateKey()}
+        optional
         help="비워 두어도 괜찮아요. 기한 안에 성과가 보장되는 것은 아니에요."
-        autoCapitalize="none"
       />
       {type === "english" && (
         <T style={s.small}>
@@ -305,7 +315,16 @@ export function GoalEditor({
           남기는 과제 하나를 결과물 1개로 셉니다.
         </Notice>
       )}
-      {!existing && (
+      {!existing && data.settings.observationStart && (
+        <Card style={{ backgroundColor: C.peach, borderWidth: 0 }}>
+          <T style={s.h3}>찾아둔 작은 시간을 그대로 써요</T>
+          <T>
+            지금까지 기록한 자투리 시간과 확인한 시간대가 이어져요. 새 목표의
+            과제로 다음 계획만 다시 만들면 돼요.
+          </T>
+        </Card>
+      )}
+      {!existing && !data.settings.observationStart && (
         <Card style={{ backgroundColor: C.peach, borderWidth: 0 }}>
           <T style={s.h3}>먼저, 내 생활을 알아가는 7일</T>
           <T>
@@ -418,38 +437,36 @@ export function RecordEditor({
       {details && (
         <View style={{ gap: 12 }}>
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <View style={{ flex: 2 }}>
-              <Field
+            <View style={{ flex: 1 }}>
+              <DateField
                 label="시작 날짜"
                 value={startDate}
-                onChangeText={setStartDate}
-                placeholder="YYYY-MM-DD"
+                onChange={setStartDate}
+                max={dateKey()}
               />
             </View>
             <View style={{ flex: 1 }}>
-              <Field
+              <TimeField
                 label="시작 시각"
                 value={startTime}
-                onChangeText={setStartTime}
-                placeholder="08:30"
+                onChange={setStartTime}
               />
             </View>
           </View>
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <View style={{ flex: 2 }}>
-              <Field
+            <View style={{ flex: 1 }}>
+              <DateField
                 label="종료 날짜"
                 value={endDate}
-                onChangeText={setEndDate}
-                placeholder="YYYY-MM-DD"
+                onChange={setEndDate}
+                max={dateKey()}
               />
             </View>
             <View style={{ flex: 1 }}>
-              <Field
+              <TimeField
                 label="종료 시각"
                 value={endTime}
-                onChangeText={setEndTime}
-                placeholder="08:40"
+                onChange={setEndTime}
               />
             </View>
           </View>
@@ -576,12 +593,7 @@ export function RuleEditor({
       </View>
       <View style={{ flexDirection: "row", gap: 12 }}>
         <View style={{ flex: 1 }}>
-          <Field
-            label="시작 시각"
-            value={time}
-            onChangeText={setTime}
-            placeholder="08:30"
-          />
+          <TimeField label="시작 시각" value={time} onChange={setTime} />
         </View>
         <View style={{ flex: 1 }}>
           <Field

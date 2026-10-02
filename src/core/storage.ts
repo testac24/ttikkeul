@@ -34,6 +34,22 @@ const conditions = (v: Obj) =>
   one(v.focus, [0, 1, 2]) &&
   bool(v.unsafe);
 const identifiable = (v: unknown): v is Obj => obj(v) && id(v.id);
+const goalShape = (g: unknown) =>
+  identifiable(g) &&
+  str(g.name) &&
+  one(g.type, ["english", "reading", "writing", "custom"]) &&
+  str(g.unit) &&
+  positive(g.target) &&
+  Number.isInteger(g.target) &&
+  num(g.createdAt) &&
+  opt(g.deadline, date) &&
+  opt(g.material, str);
+const outcomeShape = (o: unknown) =>
+  identifiable(o) &&
+  id(o.goalId) &&
+  id(o.taskId) &&
+  str(o.text) &&
+  num(o.createdAt);
 export function decodeData(raw: string, mode: "real" | "demo"): AppData {
   let d: unknown;
   try {
@@ -62,19 +78,7 @@ export function decodeData(raw: string, mode: "real" | "demo"): AppData {
     !nonnegative(d.revision)
   )
     return fail();
-  if (!(
-    d.goal === null ||
-    (identifiable(d.goal) &&
-      str(d.goal.name) &&
-      one(d.goal.type, ["english", "reading", "writing", "custom"]) &&
-      str(d.goal.unit) &&
-      positive(d.goal.target) &&
-      Number.isInteger(d.goal.target) &&
-      num(d.goal.createdAt) &&
-      opt(d.goal.deadline, date) &&
-      opt(d.goal.material, str))
-  ))
-    return fail();
+  if (!(d.goal === null || goalShape(d.goal))) return fail();
   if (
     !list(
       d.records,
@@ -184,15 +188,20 @@ export function decodeData(raw: string, mode: "real" | "demo"): AppData {
     )
   )
     return fail();
+  if (!list(d.outcomes, outcomeShape)) return fail();
   if (
-    !list(
-      d.outcomes,
-      (o) =>
-        identifiable(o) &&
-        id(o.goalId) &&
-        id(o.taskId) &&
-        str(o.text) &&
-        num(o.createdAt),
+    !opt(d.archivedGoals, (v) =>
+      list(
+        v,
+        (a) =>
+          obj(a) &&
+          goalShape(a.goal) &&
+          num(a.endedAt) &&
+          one(a.reason, ["completed", "paused"]) &&
+          list(a.outcomes, outcomeShape) &&
+          nonnegative(a.completedTasks) &&
+          nonnegative(a.executedMinutes),
+      ),
     )
   )
     return fail();

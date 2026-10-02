@@ -8,7 +8,8 @@ import { C, styles as s } from "../src/ui/theme";
 
 export default function Welcome() {
   const { data, switchMode } = useData();
-  const [step, setStep] = useState(false);
+  const returning = !!data.archivedGoals?.length;
+  const [step, setStep] = useState(returning);
   const { width } = useWindowDimensions();
   if (data.goal) return <Redirect href="/" />;
   return (
@@ -30,9 +31,13 @@ export default function Welcome() {
         {step ? (
           <View style={{ gap: 23 }}>
             <View>
-              <Badge>첫 번째 작은 시작</Badge>
+              <Badge>
+                {returning ? "다음 작은 시작" : "첫 번째 작은 시작"}
+              </Badge>
               <T style={[s.title, { marginTop: 14 }]}>
-                시간보다 먼저,{"\n"}원하는 나를 떠올려요.
+                {returning
+                  ? "이번에는 무엇을\n쌓아볼까요?"
+                  : "시간보다 먼저,\n원하는 나를 떠올려요."}
               </T>
               <T style={{ color: C.muted, marginTop: 10 }}>
                 완료했을 때 무엇이 남을지 정해볼까요?

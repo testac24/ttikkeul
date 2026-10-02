@@ -46,7 +46,9 @@ export function BackupCard() {
       }
     } catch (e) {
       setMessage(
-        e instanceof Error ? e.message : "백업을 만들지 못했어요. 다시 시도해 주세요.",
+        e instanceof Error
+          ? e.message
+          : "백업을 만들지 못했어요. 다시 시도해 주세요.",
       );
     }
   };
@@ -112,7 +114,9 @@ function ImportSheet({ onClose }: { onClose: () => void }) {
       )}
       <Field
         label={
-          Platform.OS === "web" ? "또는 백업 내용 붙여넣기" : "백업 내용 붙여넣기"
+          Platform.OS === "web"
+            ? "또는 백업 내용 붙여넣기"
+            : "백업 내용 붙여넣기"
         }
         value={raw}
         onChangeText={(v) => {
