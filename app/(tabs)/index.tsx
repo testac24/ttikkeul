@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import { router } from "expo-router";
 import { useData } from "../../src/state/AppProvider";
-import { TimeRecord } from "../../src/core/types";
+import { Assignment, TimeRecord } from "../../src/core/types";
 import {
   addDays,
   availableMinutes,
@@ -13,8 +13,9 @@ import {
   timeLabel,
   weekDates,
 } from "../../src/core/time";
-import { activeSession, prerequisitesDone } from "../../src/core/planner";
-import { RowStatus, tabular, TaskRow } from "../../src/ui/rows";
+import { activeSession } from "../../src/core/planner";
+import { tabular, TaskRow } from "../../src/ui/rows";
+import { dayRows, TaskPreview } from "../../src/ui/preview";
 import {
   Badge,
   Button,
@@ -37,7 +38,10 @@ export default function Today() {
   const { data, clearError } = useData();
   const [editor, setEditor] = useState<TimeRecord | null | undefined>(),
     [quick, setQuick] = useState(false),
-    [openRow, setOpenRow] = useState<string | null>(null);
+    [preview, setPreview] = useState<{
+      taskId: string;
+      assignment?: Assignment;
+    } | null>(null);
   const now = useNow();
   const wide = useWindowDimensions().width >= 850;
   const today = dateKey(now),
@@ -55,25 +59,9 @@ export default function Today() {
     .filter((a) => a.slotEndAt >= now)
     .sort((a, b) => a.startAt - b.startAt)[0];
   const task = data.tasks.find((t) => t.id === upcoming?.taskId);
-  // Every assignment for today with its real state, so done/partial show too.
-  const todayAll = data.assignments
-    .filter((a) => a.status !== "excluded" && dateKey(a.startAt) === today)
-    .sort((a, b) => a.startAt - b.startAt)
-    .flatMap((a) => {
-      const t = data.tasks.find((x) => x.id === a.taskId);
-      if (!t || t.archived) return [];
-      const status: RowStatus =
-        t.status === "completed" || a.status === "completed"
-          ? "done"
-          : a.status === "partial" || t.status === "partial"
-            ? "partial"
-            : a.status === "skipped" || a.endAt < now
-              ? "missed"
-              : prerequisitesDone(t, data.tasks)
-                ? "ready"
-                : "locked";
-      return [{ a, t, status }];
-    });
+  const todayAll = dayRows(data, today, now),
+    tomorrow = addDays(today, 1),
+    tomorrowAll = dayRows(data, tomorrow, now);
   const recent = [...data.records]
     .sort((a, b) => b.startAt - a.startAt)
     .slice(0, 3);
@@ -273,129 +261,138 @@ export default function Today() {
               </View>
               <Icon name="chevron-forward" size={18} color={C.warmInk} />
             </Pressable>
-            {(observing || todayAll.length > 0 || !!task) && (
+            {observing ? (
               <Card>
                 <SectionTitle
-                  title={observing ? "나를 알아가는 일주일" : "오늘의 계획"}
+                  title="나를 알아가는 일주일"
                   action="계획 보기"
                   onPress={() => router.push("/plan")}
                 />
-                {observing ? (
-                  <>
-                    <View
-                      style={{
-                        flexDirection: "row",
-                        justifyContent: "space-between",
-                        gap: 5,
-                      }}
-                    >
-                      {weekDates(data.settings.observationStart || today).map(
-                        (day, i) => {
-                          const check = data.checkIns.find(
-                            (c) => c.date === day,
-                          );
-                          return (
+                <>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      gap: 5,
+                    }}
+                  >
+                    {weekDates(data.settings.observationStart || today).map(
+                      (day, i) => {
+                        const check = data.checkIns.find((c) => c.date === day);
+                        return (
+                          <View
+                            key={day}
+                            style={{ flex: 1, alignItems: "center", gap: 8 }}
+                          >
                             <View
-                              key={day}
-                              style={{ flex: 1, alignItems: "center", gap: 8 }}
+                              style={{
+                                minWidth: 31,
+                                height: 33,
+                                paddingHorizontal: 4,
+                                borderRadius: 12,
+                                backgroundColor: check
+                                  ? C.green
+                                  : day === today
+                                    ? C.peach
+                                    : "#EEF0E9",
+                                alignItems: "center",
+                                justifyContent: "center",
+                              }}
                             >
-                              <View
-                                style={{
-                                  minWidth: 31,
-                                  height: 33,
-                                  paddingHorizontal: 4,
-                                  borderRadius: 12,
-                                  backgroundColor: check
-                                    ? C.green
-                                    : day === today
-                                      ? C.peach
-                                      : "#EEF0E9",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                }}
-                              >
-                                {check ? (
-                                  <Icon
-                                    name={
-                                      check.status === "none"
-                                        ? "leaf-outline"
-                                        : "checkmark"
-                                    }
-                                    color={C.white}
-                                    size={16}
-                                  />
-                                ) : (
-                                  <T
-                                    style={{
-                                      fontSize: 13,
-                                      color: day === today ? C.orange : C.muted,
-                                    }}
-                                  >
-                                    {i + 1}
-                                  </T>
-                                )}
-                              </View>
-                              <T style={{ fontSize: 12, color: C.muted }}>
-                                {day.slice(5).replace("-", "/")}
-                              </T>
+                              {check ? (
+                                <Icon
+                                  name={
+                                    check.status === "none"
+                                      ? "leaf-outline"
+                                      : "checkmark"
+                                  }
+                                  color={C.white}
+                                  size={16}
+                                />
+                              ) : (
+                                <T
+                                  style={{
+                                    fontSize: 13,
+                                    color: day === today ? C.orange : C.muted,
+                                  }}
+                                >
+                                  {i + 1}
+                                </T>
+                              )}
                             </View>
-                          );
-                        },
-                      )}
-                    </View>
-                    <T style={s.small}>
-                      확인한 날짜 {o.checked}일 · 기록하지 않은 날은
-                      비워두었어요.
-                    </T>
-                    {o.days >= 7 && !o.sufficient && (
-                      <Notice>
-                        아직 확인하지 않은 날짜:{" "}
-                        {o.missing.map((d) => d.slice(5)).join(", ") || "없음"}.
-                        활용 기록이 3건보다 적으면 관찰을 더 이어가거나 임시
-                        계획을 만들 수 있어요.
-                      </Notice>
+                            <T style={{ fontSize: 12, color: C.muted }}>
+                              {day.slice(5).replace("-", "/")}
+                            </T>
+                          </View>
+                        );
+                      },
                     )}
-                  </>
-                ) : todayAll.length ? (
-                  <View>
-                    {todayAll.map(({ a, t, status }, i) => (
-                      <TaskRow
-                        key={a.id}
-                        first={i === 0}
-                        time={timeLabel(a.startAt)}
-                        status={status}
-                        title={t.title}
-                        meta={`${t.minutes}분 · ${a.situation}`}
-                        expanded={openRow === a.id}
-                        onPress={() =>
-                          setOpenRow(openRow === a.id ? null : a.id)
-                        }
-                      >
-                        <T style={s.small}>{a.reason}</T>
-                        <Button
-                          label={
-                            status === "done" ? "남긴 결과 보기" : "과제 열기"
-                          }
-                          compact
-                          variant="secondary"
-                          icon="arrow-forward"
-                          style={{ alignSelf: "flex-start" }}
-                          onPress={() =>
-                            router.push({
-                              pathname: "/task/[id]",
-                              params: { id: a.taskId, assignmentId: a.id },
-                            })
-                          }
-                        />
-                      </TaskRow>
-                    ))}
                   </View>
-                ) : (
-                  <T style={{ color: C.muted }}>
-                    오늘은 정해둔 과제가 없어요. 쉬어도 괜찮아요.
+                  <T style={s.small}>
+                    확인한 날짜 {o.checked}일 · 기록하지 않은 날은 비워두었어요.
                   </T>
-                )}
+                  {o.days >= 7 && !o.sufficient && (
+                    <Notice>
+                      아직 확인하지 않은 날짜:{" "}
+                      {o.missing.map((d) => d.slice(5)).join(", ") || "없음"}.
+                      활용 기록이 3건보다 적으면 관찰을 더 이어가거나 임시
+                      계획을 만들 수 있어요.
+                    </Notice>
+                  )}
+                </>
               </Card>
+            ) : (
+              <View style={{ gap: 24 }}>
+                {(
+                  [
+                    ["오늘", today, todayAll],
+                    ["내일", tomorrow, tomorrowAll],
+                  ] as const
+                ).map(([label, day, rows]) =>
+                  label === "내일" && !rows.length ? null : (
+                    <View key={label} style={{ gap: 10 }}>
+                      <View style={[s.between, { alignItems: "flex-end" }]}>
+                        <View>
+                          <T accessibilityRole="header" style={s.h2}>
+                            {label}
+                          </T>
+                          <T style={s.small}>{prettyDate(day)}</T>
+                        </View>
+                        {label === "오늘" && (
+                          <Button
+                            label="계획 보기"
+                            compact
+                            variant="ghost"
+                            icon="arrow-forward"
+                            onPress={() => router.push("/plan")}
+                          />
+                        )}
+                      </View>
+                      <Card style={{ gap: 0, paddingVertical: 6 }}>
+                        {rows.length ? (
+                          rows.map(({ a, t, status }, i) => (
+                            <TaskRow
+                              key={a.id}
+                              first={i === 0}
+                              time={timeLabel(a.startAt)}
+                              status={status}
+                              title={t.title}
+                              meta={`${t.minutes}분 · ${a.situation}`}
+                              onPress={() =>
+                                setPreview({ taskId: t.id, assignment: a })
+                              }
+                            />
+                          ))
+                        ) : (
+                          <T style={{ color: C.muted, paddingVertical: 14 }}>
+                            오늘은 정해둔 과제가 없어요. 쉬어도 괜찮아요.
+                          </T>
+                        )}
+                      </Card>
+                    </View>
+                  ),
+                )}
+              </View>
             )}
           </>
         }
@@ -482,6 +479,14 @@ export default function Today() {
           </>
         }
       />
+      {preview && (
+        <TaskPreview
+          key={preview.taskId + (preview.assignment?.id ?? "")}
+          taskId={preview.taskId}
+          assignment={preview.assignment}
+          onClose={() => setPreview(null)}
+        />
+      )}
       {editor !== undefined && (
         <RecordEditor
           record={editor || undefined}

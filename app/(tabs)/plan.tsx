@@ -5,9 +5,7 @@ import { router } from "expo-router";
 import {
   Assignment,
   AvailabilityRule,
-  ACTION_LABELS,
   DAY_LABELS,
-  FOCUS_LABELS,
   MicroTask,
 } from "../../src/core/types";
 import {
@@ -48,6 +46,7 @@ import { CustomTaskEditor, RuleEditor } from "../../src/ui/forms";
 import { C, styles as s } from "../../src/ui/theme";
 import { DateField } from "../../src/ui/pickers";
 import { RowStatus, TaskRow } from "../../src/ui/rows";
+import { TaskPreview } from "../../src/ui/preview";
 
 export default function Plan() {
   const { data, update, clearError } = useData();
@@ -62,7 +61,10 @@ export default function Plan() {
     [previewError, setPreviewError] = useState(""),
     [moving, setMoving] = useState<Assignment | null>(null),
     [showPast, setShowPast] = useState(false),
-    [openTask, setOpenTask] = useState<string | null>(null),
+    [preview, setPreview] = useState<{
+      taskId: string;
+      assignment?: Assignment;
+    } | null>(null),
     [more, setMore] = useState({ ready: false, locked: false, done: false });
   const now = useNow();
   const o = observation(data),
@@ -564,60 +566,13 @@ export default function Plan() {
                       status={status}
                       step={step}
                       title={task.title}
-                      meta={`${task.minutes}분 + 준비 ${task.setupMinutes}분`}
-                      expanded={openTask === task.id}
-                      onPress={() =>
-                        setOpenTask(openTask === task.id ? null : task.id)
+                      meta={
+                        status === "locked" && blocker !== undefined
+                          ? `STEP ${String(blocker + 1).padStart(2, "0")} 마친 뒤 · ${task.minutes}분`
+                          : `${task.minutes}분 + 준비 ${task.setupMinutes}분`
                       }
-                    >
-                      {status === "locked" && blocker !== undefined && (
-                        <Notice>
-                          STEP {String(blocker + 1).padStart(2, "0")} ‘
-                          {tasks[blocker].title}’을(를) 먼저 마치면 시작할 수
-                          있어요.
-                        </Notice>
-                      )}
-                      <T style={{ fontSize: 15 }}>{task.instructions}</T>
-                      <T style={s.small}>
-                        완료 기준 · {task.criterion}
-                        {"\n"}필요한 조건 ·{" "}
-                        {task.actions.map((a) => ACTION_LABELS[a]).join("·")} ·
-                        집중 {FOCUS_LABELS[task.focus]} 이상
-                      </T>
-                      <View style={s.wrap}>
-                        {status !== "locked" && (
-                          <Button
-                            label={
-                              status === "done"
-                                ? "남긴 결과 다시 보기"
-                                : status === "partial"
-                                  ? "이어서 하러 가기"
-                                  : "과제 열기"
-                            }
-                            compact
-                            variant={status === "done" ? "ghost" : "secondary"}
-                            icon="arrow-forward"
-                            onPress={() =>
-                              router.push({
-                                pathname: "/task/[id]",
-                                params: { id: task.id },
-                              })
-                            }
-                          />
-                        )}
-                        {data.goal?.type === "custom" && status !== "done" && (
-                          <Button
-                            label="과제 수정"
-                            compact
-                            variant="ghost"
-                            onPress={() => {
-                              clearError();
-                              setTaskEditor(task);
-                            }}
-                          />
-                        )}
-                      </View>
-                    </TaskRow>
+                      onPress={() => setPreview({ taskId: task.id })}
+                    />
                   );
                 })}
                 {key !== "done" && rows.length > limit && (
@@ -634,6 +589,31 @@ export default function Plan() {
             );
           })}
         </View>
+      )}
+      {preview && (
+        <TaskPreview
+          key={preview.taskId + (preview.assignment?.id ?? "")}
+          taskId={preview.taskId}
+          assignment={preview.assignment}
+          onClose={() => setPreview(null)}
+          extra={
+            data.goal?.type === "custom" &&
+            data.tasks.find((t) => t.id === preview.taskId)?.status !==
+              "completed" ? (
+              <Button
+                label="과제 수정"
+                variant="ghost"
+                icon="create-outline"
+                onPress={() => {
+                  const t = data.tasks.find((x) => x.id === preview.taskId);
+                  setPreview(null);
+                  clearError();
+                  if (t) setTaskEditor(t);
+                }}
+              />
+            ) : undefined
+          }
+        />
       )}
       {editing && (
         <RuleEditor

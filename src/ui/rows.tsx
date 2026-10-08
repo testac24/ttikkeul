@@ -103,8 +103,14 @@ export function TaskRow({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${step ? `STEP ${step}, ` : ""}${time ? `${time}, ` : ""}${title}, ${STATUS_TEXT[status]}${meta ? `, ${meta}` : ""}`}
-        aria-expanded={expanded}
-        accessibilityHint={expanded ? "세부 내용 접기" : "세부 내용 펼치기"}
+        aria-expanded={children ? expanded : undefined}
+        accessibilityHint={
+          children
+            ? expanded
+              ? "세부 내용 접기"
+              : "세부 내용 펼치기"
+            : "미리보기 열기"
+        }
         onPress={onPress}
         style={({
           pressed,
@@ -120,6 +126,8 @@ export function TaskRow({
           paddingVertical: SP.md,
           paddingHorizontal: SP.xs,
           borderRadius: 10,
+          transitionDuration: "140ms",
+          transitionProperty: "background-color",
           backgroundColor: pressed
             ? "#EEF1EA"
             : hovered
@@ -170,7 +178,13 @@ export function TaskRow({
         </View>
         <View style={{ paddingTop: 2 }}>
           <Icon
-            name={expanded ? "chevron-up" : "chevron-down"}
+            name={
+              children
+                ? expanded
+                  ? "chevron-up"
+                  : "chevron-down"
+                : "chevron-forward"
+            }
             size={18}
             color={C.muted}
           />

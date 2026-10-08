@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   ColorValue,
   KeyboardAvoidingView,
@@ -486,12 +487,32 @@ export function Columns({
     </View>
   );
 }
+export function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled().then(
+      (v) => alive && setReduced(v),
+      () => {},
+    );
+    const sub = AccessibilityInfo.addEventListener(
+      "reduceMotionChanged",
+      setReduced,
+    );
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
+  return reduced;
+}
 export function Sheet({
   title,
   visible,
   onClose,
   children,
   footer,
+  panel = false,
 }: {
   title: string;
   visible: boolean;
@@ -499,15 +520,28 @@ export function Sheet({
   children: React.ReactNode;
   // Primary action pinned under the scroll area so it never hides below the fold.
   footer?: React.ReactNode;
+  // Short previews: side panel on wide screens (keeps the page in view),
+  // bottom sheet on phones. Forms keep the default centered sheet.
+  panel?: boolean;
 }) {
   const inset = useSafeAreaInsets();
   const { error } = useApp();
   const { width } = useWindowDimensions();
-  const phone = width < 600;
+  const reduced = useReducedMotion();
+  const phone = width < 600,
+    side = panel && !phone;
+  // Return keyboard focus to whatever opened the sheet.
+  useEffect(() => {
+    if (Platform.OS !== "web" || !visible) return;
+    const opener = document.activeElement as HTMLElement | null;
+    return () => {
+      if (opener && document.contains(opener)) opener.focus();
+    };
+  }, [visible]);
   return (
     <Modal
       visible={visible}
-      animationType={phone ? "slide" : "fade"}
+      animationType={reduced ? "none" : phone ? "slide" : "fade"}
       transparent
       onRequestClose={onClose}
     >
@@ -516,10 +550,11 @@ export function Sheet({
         style={{
           flex: 1,
           backgroundColor: "#15261966",
-          justifyContent: phone ? "flex-end" : "center",
-          padding: phone ? 0 : 16,
-          paddingTop: Math.max(inset.top, 16),
-          paddingBottom: phone ? 0 : Math.max(inset.bottom, 16),
+          justifyContent: phone ? "flex-end" : side ? "flex-start" : "center",
+          alignItems: side ? "flex-end" : undefined,
+          padding: phone || side ? 0 : 16,
+          paddingTop: side ? 0 : Math.max(inset.top, 16),
+          paddingBottom: phone || side ? 0 : Math.max(inset.bottom, 16),
         }}
       >
         <Pressable
@@ -531,13 +566,16 @@ export function Sheet({
           accessibilityViewIsModal
           style={{
             backgroundColor: C.bg,
-            borderRadius: 25,
-            borderBottomLeftRadius: phone ? 0 : 25,
-            borderBottomRightRadius: phone ? 0 : 25,
-            width: "100%",
-            maxWidth: phone ? undefined : 550,
+            borderRadius: side ? 0 : 20,
+            borderTopLeftRadius: 20,
+            borderBottomLeftRadius: phone ? 0 : 20,
+            borderBottomRightRadius: phone || side ? 0 : 20,
+            borderTopRightRadius: side ? 0 : 20,
+            width: side ? 440 : "100%",
+            maxWidth: phone || side ? undefined : 550,
+            height: side ? "100%" : undefined,
             maxHeight: phone ? "92%" : "100%",
-            alignSelf: "center",
+            alignSelf: side ? "flex-end" : "center",
             overflow: "hidden",
             paddingBottom: phone ? inset.bottom : 0,
           }}
@@ -562,7 +600,9 @@ export function Sheet({
               ...s.between,
             }}
           >
-            <T style={s.h2}>{title}</T>
+            <T accessibilityRole="header" style={[s.h2, { flexShrink: 1 }]}>
+              {title}
+            </T>
             <Button
               label="닫기"
               onPress={onClose}
