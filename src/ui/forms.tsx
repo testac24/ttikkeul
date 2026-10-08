@@ -316,7 +316,7 @@ export function GoalEditor({
         </Notice>
       )}
       {!existing && data.settings.observationStart && (
-        <Card style={{ backgroundColor: C.peach, borderWidth: 0 }}>
+        <Card tone="warm">
           <T style={s.h3}>찾아둔 작은 시간을 그대로 써요</T>
           <T>
             지금까지 기록한 자투리 시간과 확인한 시간대가 이어져요. 새 목표의
@@ -325,7 +325,7 @@ export function GoalEditor({
         </Card>
       )}
       {!existing && !data.settings.observationStart && (
-        <Card style={{ backgroundColor: C.peach, borderWidth: 0 }}>
+        <Card tone="warm">
           <T style={s.h3}>먼저, 내 생활을 알아가는 7일</T>
           <T>
             앞으로 7일 동안, 무언가를 할 수 있었던 순간만 기록해 주세요. 하루

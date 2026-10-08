@@ -19,7 +19,7 @@ import {
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { C, font, styles as s } from "./theme";
+import { C, font, R, SP, styles as s } from "./theme";
 import { useApp, useData } from "../state/AppProvider";
 import { dateKey, prettyDate } from "../core/time";
 
@@ -44,7 +44,7 @@ export function T({
     <Text
       {...rest}
       style={[
-        { color: C.ink, fontFamily: font, fontSize: 14, lineHeight: 23 },
+        { color: C.ink, fontFamily: font, fontSize: 15, lineHeight: 23 },
         Platform.OS === "web"
           ? ({ wordBreak: "keep-all", overflowWrap: "anywhere" } as TextStyle)
           : undefined,
@@ -94,7 +94,7 @@ export function Button({
           paddingHorizontal: compact ? 12 : 18,
           paddingVertical: compact ? 10 : 14,
           minHeight: 44,
-          borderRadius: 13,
+          borderRadius: R.md,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
@@ -248,14 +248,50 @@ export function Badge({
     </View>
   );
 }
+const TONES = {
+  default: {},
+  sage: { backgroundColor: C.sage, borderWidth: 0 },
+  warm: { backgroundColor: C.warm, borderWidth: 0 },
+  dark: { backgroundColor: C.greenDark, borderWidth: 0 },
+} as const;
+// Card hierarchy: dark = the one next action, sage = progress/results,
+// warm = optional invitations, default = lists and details.
 export function Card({
   children,
   style,
+  tone = "default",
 }: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
+  tone?: keyof typeof TONES;
 }) {
-  return <View style={[s.card, style]}>{children}</View>;
+  return <View style={[s.card, TONES[tone], style]}>{children}</View>;
+}
+// A single grain, the app's visual unit. Filled = something the user really made.
+export function Grain({
+  filled = true,
+  index = 0,
+  size = 12,
+}: {
+  filled?: boolean;
+  index?: number;
+  size?: number;
+}) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size * 1.25,
+        borderRadius: size,
+        backgroundColor: filled
+          ? [C.green, C.grainSage, C.grainPeach][index % 3]
+          : "transparent",
+        borderWidth: filled ? 0 : 1.5,
+        borderColor: C.grainEmpty,
+        transform: [{ rotate: `${index % 2 ? 18 : -18}deg` }],
+      }}
+    />
+  );
 }
 export function Field({
   label,
@@ -290,7 +326,12 @@ export function SectionTitle({
 }) {
   return (
     <View style={s.between}>
-      <T style={s.h3}>{title}</T>
+      <View style={[s.row, { gap: SP.sm, flexShrink: 1 }]}>
+        <Grain size={8} />
+        <T accessibilityRole="header" style={s.h3}>
+          {title}
+        </T>
+      </View>
       {action && onPress && (
         <Button
           label={action}
@@ -315,9 +356,19 @@ export function Empty({
   children?: React.ReactNode;
 }) {
   return (
-    <Card style={{ paddingVertical: 30, alignItems: "center" }}>
-      <View style={{ backgroundColor: C.light, padding: 15, borderRadius: 25 }}>
-        <Icon name={icon} size={27} />
+    <Card style={{ paddingVertical: SP.xxl, alignItems: "center" }}>
+      <View
+        accessible={false}
+        style={{
+          width: 64,
+          height: 64,
+          borderRadius: 32,
+          backgroundColor: C.sage,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Icon name={icon} size={26} />
       </View>
       <T style={[s.h3, { textAlign: "center" }]}>{title}</T>
       <T style={{ color: C.muted, textAlign: "center", maxWidth: 360 }}>
@@ -380,19 +431,24 @@ export function Page({
     <ScrollView
       style={{ flex: 1, backgroundColor: C.bg }}
       contentContainerStyle={{
-        paddingHorizontal: width < 500 ? 20 : 36,
-        paddingTop: 22,
+        paddingHorizontal: width < 500 ? SP.xl : 36,
+        paddingTop: SP.xl,
         paddingBottom: 40,
       }}
       keyboardShouldPersistTaps="handled"
     >
       <View
-        style={{ width: "100%", maxWidth: 1100, alignSelf: "center", gap: 24 }}
+        style={{
+          width: "100%",
+          maxWidth: 1100,
+          alignSelf: "center",
+          gap: SP.xl,
+        }}
       >
         <View
           style={[s.between, { alignItems: "flex-start", flexWrap: "wrap" }]}
         >
-          <View style={{ gap: 6, flexShrink: 1 }}>
+          <View style={{ gap: SP.xs, flexShrink: 1 }}>
             <T accessibilityRole="header" style={s.title}>
               {title}
             </T>
@@ -417,14 +473,14 @@ export function Columns({
     <View
       style={{
         flexDirection: width >= 850 ? "row" : "column",
-        gap: 22,
+        gap: SP.xl,
         alignItems: "stretch",
       }}
     >
-      <View style={{ flex: width >= 850 ? 1.45 : undefined, gap: 22 }}>
+      <View style={{ flex: width >= 850 ? 1.45 : undefined, gap: SP.xl }}>
         {left}
       </View>
-      <View style={{ flex: width >= 850 ? 1 : undefined, gap: 22 }}>
+      <View style={{ flex: width >= 850 ? 1 : undefined, gap: SP.xl }}>
         {right}
       </View>
     </View>
@@ -685,29 +741,41 @@ export function GoalProgress() {
   const { data } = useData();
   const total = data.outcomes.length,
     target = data.goal?.target || 1;
+  const label = `목표 결과물 ${target}개 중 ${total}개`;
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: SP.md }}>
       <View style={s.between}>
-        <T style={{ color: C.muted, fontSize: 13 }}>
-          차곡차곡 쌓인 {data.goal?.unit}
-        </T>
-        <T style={{ fontSize: 13, fontWeight: "700", color: C.green }}>
-          {total} / {target}
+        <T style={s.caption}>차곡차곡 쌓인 {data.goal?.unit}</T>
+        <T style={{ fontSize: 15, fontWeight: "700", color: C.green }}>
+          {total}
+          <T style={{ fontSize: 13, color: C.muted }}> / {target}</T>
         </T>
       </View>
-      <View
-        accessibilityLabel={`목표 결과물 ${target}개 중 ${total}개`}
-        style={{ height: 7, backgroundColor: C.line, borderRadius: 8 }}
-      >
+      {target <= 40 ? (
         <View
-          style={{
-            width: `${Math.min(100, (total / target) * 100)}%`,
-            height: 7,
-            borderRadius: 8,
-            backgroundColor: C.green,
-          }}
-        />
-      </View>
+          accessible
+          accessibilityLabel={label}
+          style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}
+        >
+          {Array.from({ length: target }, (_, i) => (
+            <Grain key={i} index={i} filled={i < total} />
+          ))}
+        </View>
+      ) : (
+        <View
+          accessibilityLabel={label}
+          style={{ height: 8, backgroundColor: C.line, borderRadius: 8 }}
+        >
+          <View
+            style={{
+              width: `${Math.min(100, (total / target) * 100)}%`,
+              height: 8,
+              borderRadius: 8,
+              backgroundColor: C.green,
+            }}
+          />
+        </View>
+      )}
     </View>
   );
 }
@@ -723,12 +791,12 @@ export function Metric({
   style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={[{ gap: 6 }, style]}>
-      <T style={{ color: C.muted, fontSize: 13 }}>{label}</T>
+    <View style={[{ gap: SP.xs }, style]}>
+      <T style={s.caption}>{label}</T>
       <T
         style={{
-          fontSize: 32,
-          lineHeight: 42,
+          fontSize: 30,
+          lineHeight: 38,
           letterSpacing: -1,
           fontWeight: "700",
         }}

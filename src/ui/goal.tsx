@@ -15,7 +15,7 @@ export function GoalCompleteCard() {
   const [open, setOpen] = useState(false);
   if (!data.goal || data.outcomes.length < data.goal.target) return null;
   return (
-    <Card style={{ backgroundColor: C.peach, borderWidth: 0 }}>
+    <Card tone="warm">
       <Badge>목표 결과물을 모두 남겼어요</Badge>
       <T style={s.h2}>
         {data.goal.unit} {data.goal.target}개가 차곡차곡 쌓였어요.

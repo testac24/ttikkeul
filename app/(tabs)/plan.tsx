@@ -93,7 +93,7 @@ export default function Plan() {
   };
   const current = activeSession(data);
   const plannerCard = (
-    <Card style={{ backgroundColor: "#E9EFDF", borderWidth: 0 }}>
+    <Card tone="sage">
       <View style={s.between}>
         <T style={s.h2}>30%는, 여유로 남겨요.</T>
         <Icon name="leaf-outline" size={26} />

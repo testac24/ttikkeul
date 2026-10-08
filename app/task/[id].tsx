@@ -67,9 +67,9 @@ export default function TaskDetail() {
               {!!task.content && (
                 <View
                   style={{
-                    backgroundColor: "#E9EFDF",
-                    borderRadius: 17,
-                    padding: 23,
+                    backgroundColor: C.sage,
+                    borderRadius: 14,
+                    padding: 20,
                     gap: 12,
                   }}
                 >
@@ -153,7 +153,7 @@ export default function TaskDetail() {
         }
         right={
           <>
-            <Card style={{ backgroundColor: "#E9EFDF", borderWidth: 0 }}>
+            <Card tone="sage">
               <Icon name="leaf-outline" size={25} />
               <T style={s.h2}>작게 시작해도 괜찮아요.</T>
               <T style={{ color: C.green }}>

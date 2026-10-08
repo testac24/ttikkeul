@@ -66,28 +66,39 @@ export default function Growth() {
           <Icon name="chevron-forward" size={20} />
         </Pressable>
       </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14 }}>
+      <Card
+        style={{ padding: 0, gap: 0, flexDirection: "row", flexWrap: "wrap" }}
+      >
         {[
           [r.discovered, "기록으로 발견한 시간", "분"],
           [r.planned, "계획에 배정한 시간", "분"],
           [r.actual, "내가 확인한 실행 시간", "분"],
           [r.completed, "완료한 작은 과제", "개"],
-        ].map(([value, label, unit]) => (
-          <Card key={label} style={{ flex: 1, minWidth: 145 }}>
+        ].map(([value, label, unit], i) => (
+          <View
+            key={String(label)}
+            style={{
+              width: "50%",
+              padding: 18,
+              borderColor: C.line,
+              borderRightWidth: i % 2 === 0 ? 1 : 0,
+              borderTopWidth: i > 1 ? 1 : 0,
+            }}
+          >
             <Metric
               value={Number(value)}
               label={String(label)}
               unit={String(unit)}
             />
-          </Card>
+          </View>
         ))}
-      </View>
+      </Card>
       <Columns
         left={
           <>
             <Card>
               <View style={s.between}>
-                <T style={s.h3}>이번 주, 내 손으로 남긴 것</T>
+                <SectionTitle title="이번 주, 내 손으로 남긴 것" />
                 <Badge>{r.outcomes.length}개</Badge>
               </View>
               {r.outcomes.length ? (
@@ -185,40 +196,18 @@ export default function Growth() {
         }
         right={
           <>
-            <Card style={{ backgroundColor: "#E9EFDF", borderWidth: 0 }}>
-              <Icon name="leaf-outline" size={24} />
+            <Card tone="sage">
+              <T style={s.caption}>지금 이어가는 목표</T>
               <T style={s.h2}>{data.goal?.name}</T>
               <GoalProgress />
               <T style={{ fontSize: 13, color: C.green }}>
                 목표 시작 이후 전체 누적 {data.outcomes.length}개 · 이 기간
                 마지막 날까지 {r.cumulative}개
               </T>
-              <View style={s.wrap}>
-                {Array.from(
-                  { length: Math.min(data.outcomes.length, 40) },
-                  (_, i) => (
-                    <View
-                      key={i}
-                      style={{
-                        width: 15,
-                        height: 18,
-                        borderRadius: 9,
-                        backgroundColor: ["#315C46", "#91A981", "#D4AD88"][
-                          i % 3
-                        ],
-                        transform: [{ rotate: `${i % 2 ? 20 : -20}deg` }],
-                      }}
-                    />
-                  ),
-                )}
-              </View>
-              {data.outcomes.length > 40 && (
-                <T style={s.small}>+ {data.outcomes.length - 40}개</T>
-              )}
               <T style={s.small}>알갱이 하나가 실제 결과물 하나예요.</T>
             </Card>
             <Card>
-              <T style={s.h3}>내 시간에 대한 작은 회고</T>
+              <SectionTitle title="내 시간에 대한 작은 회고" />
               {r.bySituation.length ? (
                 r.bySituation.map(([name, value]) => (
                   <View key={name} style={{ gap: 6, paddingBottom: 12 }}>

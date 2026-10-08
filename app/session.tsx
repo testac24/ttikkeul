@@ -125,12 +125,8 @@ export default function Session() {
           <>
             {!finishing ? (
               <Card
-                style={{
-                  alignItems: "center",
-                  paddingVertical: 34,
-                  backgroundColor: "#E9EFDF",
-                  borderWidth: 0,
-                }}
+                tone="sage"
+                style={{ alignItems: "center", paddingVertical: 32 }}
               >
                 <Badge>
                   {session.state === "running"

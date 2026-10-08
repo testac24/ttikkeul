@@ -169,81 +169,84 @@ export default function Records() {
           />
         )}
       </Card>
-      <Card>
-        <View style={{ ...s.row, alignItems: "flex-start" }}>
-          <Metric
-            value={validDay ? availableMinutes(records, day, end) : 0}
-            label="활용 가능한 시간"
-            style={{ flex: 1 }}
-          />
-          <Metric
-            value={records
-              .filter((r) => r.usability === "rest")
-              .reduce(
-                (sum, r) =>
-                  sum + minutesInRange(r, parseLocal(day), parseLocal(end)),
-                0,
-              )}
-            label="쉬고 싶은 시간"
-            style={{ flex: 1 }}
-          />
-          <Metric
-            value={records.length}
-            label="남긴 순간"
-            unit="개"
-            style={{ flex: 1 }}
-          />
-        </View>
-        <View style={s.divider} />
-        <T style={s.small}>
-          하루 속 기록 위치 · 초록: 활용 가능 / 살구: 휴식 / 회색: 사용 불가
-        </T>
-        <View
-          accessible
-          accessibilityLabel="24시간 중 기록한 구간의 위치"
-          style={{
-            height: 18,
-            backgroundColor: "#E9EDE3",
-            borderRadius: 6,
-            overflow: "hidden",
-          }}
-        >
-          {records.map((r) => {
-            const left =
-              (Math.max(0, r.startAt - parseLocal(day)) /
-                (parseLocal(end) - parseLocal(day))) *
-              100;
-            const width =
-              ((minutesInRange(r, parseLocal(day), parseLocal(end)) * MINUTE) /
-                (parseLocal(end) - parseLocal(day))) *
-              100;
-            return (
-              <View
-                key={r.id}
-                style={{
-                  position: "absolute",
-                  left: `${left}%`,
-                  width: `${Math.max(0.6, width)}%`,
-                  height: 18,
-                  backgroundColor:
-                    r.unsafe || r.usability === "unavailable"
-                      ? "#8D9389"
-                      : r.usability === "rest"
-                        ? "#D1A684"
-                        : C.green,
-                }}
-              />
-            );
-          })}
-        </View>
-        <View style={s.between}>
-          {["00:00", "06:00", "12:00", "18:00", "24:00"].map((t) => (
-            <T key={t} style={{ fontSize: 12, color: C.muted }}>
-              {t}
-            </T>
-          ))}
-        </View>
-      </Card>
+      {records.length > 0 && (
+        <Card>
+          <View style={{ ...s.row, alignItems: "flex-start" }}>
+            <Metric
+              value={validDay ? availableMinutes(records, day, end) : 0}
+              label="활용 가능한 시간"
+              style={{ flex: 1 }}
+            />
+            <Metric
+              value={records
+                .filter((r) => r.usability === "rest")
+                .reduce(
+                  (sum, r) =>
+                    sum + minutesInRange(r, parseLocal(day), parseLocal(end)),
+                  0,
+                )}
+              label="쉬고 싶은 시간"
+              style={{ flex: 1 }}
+            />
+            <Metric
+              value={records.length}
+              label="남긴 순간"
+              unit="개"
+              style={{ flex: 1 }}
+            />
+          </View>
+          <View style={s.divider} />
+          <T style={s.small}>
+            하루 속 기록 위치 · 초록: 활용 가능 / 살구: 휴식 / 회색: 사용 불가
+          </T>
+          <View
+            accessible
+            accessibilityLabel="24시간 중 기록한 구간의 위치"
+            style={{
+              height: 18,
+              backgroundColor: "#E9EDE3",
+              borderRadius: 6,
+              overflow: "hidden",
+            }}
+          >
+            {records.map((r) => {
+              const left =
+                (Math.max(0, r.startAt - parseLocal(day)) /
+                  (parseLocal(end) - parseLocal(day))) *
+                100;
+              const width =
+                ((minutesInRange(r, parseLocal(day), parseLocal(end)) *
+                  MINUTE) /
+                  (parseLocal(end) - parseLocal(day))) *
+                100;
+              return (
+                <View
+                  key={r.id}
+                  style={{
+                    position: "absolute",
+                    left: `${left}%`,
+                    width: `${Math.max(0.6, width)}%`,
+                    height: 18,
+                    backgroundColor:
+                      r.unsafe || r.usability === "unavailable"
+                        ? "#8D9389"
+                        : r.usability === "rest"
+                          ? "#D1A684"
+                          : C.green,
+                  }}
+                />
+              );
+            })}
+          </View>
+          <View style={s.between}>
+            {["00:00", "06:00", "12:00", "18:00", "24:00"].map((t) => (
+              <T key={t} style={{ fontSize: 12, color: C.muted }}>
+                {t}
+              </T>
+            ))}
+          </View>
+        </Card>
+      )}
       {records.length ? (
         <Card>
           {records.map((r) => (
