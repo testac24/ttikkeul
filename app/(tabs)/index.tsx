@@ -1,6 +1,6 @@
 import { useNow } from "../../src/ui/useNow";
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { router } from "expo-router";
 import { useData } from "../../src/state/AppProvider";
 import { TimeRecord } from "../../src/core/types";
@@ -13,7 +13,8 @@ import {
   timeLabel,
   weekDates,
 } from "../../src/core/time";
-import { activeSession } from "../../src/core/planner";
+import { activeSession, prerequisitesDone } from "../../src/core/planner";
+import { RowStatus, tabular, TaskRow } from "../../src/ui/rows";
 import {
   Badge,
   Button,
@@ -35,8 +36,10 @@ import { GoalCompleteCard } from "../../src/ui/goal";
 export default function Today() {
   const { data, clearError } = useData();
   const [editor, setEditor] = useState<TimeRecord | null | undefined>(),
-    [quick, setQuick] = useState(false);
+    [quick, setQuick] = useState(false),
+    [openRow, setOpenRow] = useState<string | null>(null);
   const now = useNow();
+  const wide = useWindowDimensions().width >= 850;
   const today = dateKey(now),
     o = observation(data),
     observing = data.settings.phase === "observing";
@@ -47,9 +50,30 @@ export default function Today() {
       !data.tasks.find((t) => t.id === a.taskId)?.archived &&
       data.tasks.find((t) => t.id === a.taskId)?.status !== "completed",
   );
-  const todays = pending.filter((a) => dateKey(a.startAt) === today),
-    upcoming = todays[0] || pending.find((a) => a.startAt >= now);
+  // The next slot that has not ended yet; missed ones stay in today's list.
+  const upcoming = pending
+    .filter((a) => a.slotEndAt >= now)
+    .sort((a, b) => a.startAt - b.startAt)[0];
   const task = data.tasks.find((t) => t.id === upcoming?.taskId);
+  // Every assignment for today with its real state, so done/partial show too.
+  const todayAll = data.assignments
+    .filter((a) => a.status !== "excluded" && dateKey(a.startAt) === today)
+    .sort((a, b) => a.startAt - b.startAt)
+    .flatMap((a) => {
+      const t = data.tasks.find((x) => x.id === a.taskId);
+      if (!t || t.archived) return [];
+      const status: RowStatus =
+        t.status === "completed" || a.status === "completed"
+          ? "done"
+          : a.status === "partial" || t.status === "partial"
+            ? "partial"
+            : a.status === "skipped" || a.endAt < now
+              ? "missed"
+              : prerequisitesDone(t, data.tasks)
+                ? "ready"
+                : "locked";
+      return [{ a, t, status }];
+    });
   const recent = [...data.records]
     .sort((a, b) => b.startAt - a.startAt)
     .slice(0, 3);
@@ -139,55 +163,73 @@ export default function Today() {
                 />
               </Card>
             ) : task && upcoming ? (
-              <Card tone="dark" style={{ padding: 24, gap: 16 }}>
-                <View style={s.between}>
-                  <Badge peach>
-                    {dateKey(upcoming.startAt) === today
-                      ? "오늘의 작은 행동"
-                      : "다음 작은 행동"}
-                  </Badge>
-                  <T style={{ color: "#C6D3BB", fontSize: 13 }}>
-                    {prettyDate(dateKey(upcoming.startAt), false)} ·{" "}
-                    {timeLabel(upcoming.startAt)}
-                  </T>
-                </View>
+              <Card tone="dark" style={{ padding: 20, gap: 12 }}>
                 <T
+                  style={[
+                    { color: "#C6D3BB", fontSize: 13, fontWeight: "600" },
+                    tabular,
+                  ]}
+                >
+                  다음 작은 행동 ·{" "}
+                  {dateKey(upcoming.startAt) === today
+                    ? "오늘"
+                    : prettyDate(dateKey(upcoming.startAt), false)}{" "}
+                  {timeLabel(upcoming.startAt)}
+                </T>
+                <T
+                  accessibilityRole="header"
                   style={{
                     color: C.white,
-                    fontSize: 23,
-                    lineHeight: 33,
-                    fontWeight: "600",
-                    letterSpacing: -0.8,
+                    fontSize: 21,
+                    lineHeight: 29,
+                    fontWeight: "700",
+                    letterSpacing: -0.5,
                   }}
                 >
                   {task.title}
                 </T>
-                <T style={{ color: "#D1DDC9", fontSize: 13 }}>
-                  {task.instructions}
-                </T>
-                <View style={s.row}>
+                <View style={[s.row, { gap: 6, flexWrap: "wrap" }]}>
                   <Icon name="time-outline" size={16} color="#D1DDC9" />
-                  <T style={{ color: "#D1DDC9", fontSize: 13 }}>
-                    {task.minutes}분 · 준비 {task.setupMinutes}분 ·{" "}
-                    {upcoming.situation}
+                  <T
+                    style={[
+                      { color: C.white, fontSize: 15, fontWeight: "600" },
+                      tabular,
+                    ]}
+                  >
+                    {task.minutes}분
+                  </T>
+                  <T style={[{ color: "#D1DDC9", fontSize: 13 }, tabular]}>
+                    + 준비 {task.setupMinutes}분 · {upcoming.situation}
                   </T>
                 </View>
-                <T style={{ color: "#BED0B9", fontSize: 13, lineHeight: 20 }}>
+                <T
+                  numberOfLines={2}
+                  style={{ color: "#C6D3BB", fontSize: 13, lineHeight: 19 }}
+                >
                   {upcoming.reason}
                 </T>
                 <Button
+                  style={
+                    wide
+                      ? { alignSelf: "flex-start", minWidth: 220 }
+                      : undefined
+                  }
                   label={
-                    dateKey(upcoming.startAt) === today
-                      ? "지금은 이것 하나면 충분해요"
-                      : "미리 살펴보기"
+                    currentSession?.taskId === task.id
+                      ? "이어서 하기"
+                      : dateKey(upcoming.startAt) === today
+                        ? "과제 열기"
+                        : "미리 보기"
                   }
                   icon="arrow-forward"
                   variant="secondary"
                   onPress={() =>
-                    router.push({
-                      pathname: "/task/[id]",
-                      params: { id: task.id, assignmentId: upcoming.id },
-                    })
+                    currentSession?.taskId === task.id
+                      ? router.push("/session")
+                      : router.push({
+                          pathname: "/task/[id]",
+                          params: { id: task.id, assignmentId: upcoming.id },
+                        })
                   }
                 />
               </Card>
@@ -203,56 +245,38 @@ export default function Today() {
                 />
               </Empty>
             )}
-            <Card tone="sage">
-              <View style={s.between}>
-                <T style={s.caption}>이미 쌓인 결과</T>
-                <Icon name="flag-outline" size={18} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="지금 잠깐 시간 있어요. 3분에서 15분 안에 할 과제 찾기"
+              onPress={() => setQuick(true)}
+              style={({ pressed }) => ({
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 12,
+                minHeight: 60,
+                paddingHorizontal: 16,
+                paddingVertical: 10,
+                borderRadius: 16,
+                borderWidth: 1,
+                borderColor: "#EBD9C6",
+                backgroundColor: pressed ? "#F1E2D1" : C.warm,
+              })}
+            >
+              <Icon name="sparkles-outline" size={20} color={C.warmInk} />
+              <View style={{ flex: 1 }}>
+                <T style={{ fontSize: 15, fontWeight: "700" }}>
+                  지금 잠깐 시간 있어요
+                </T>
+                <T style={{ fontSize: 13, color: C.warmInk }}>
+                  3·5·10·15분에 맞는 과제 하나 찾기
+                </T>
               </View>
-              <T style={s.h2}>{data.goal?.name}</T>
-              <T style={s.small}>
-                {data.goal?.unit} {data.goal?.target}개 남기기
-                {data.goal?.deadline ? ` · ${data.goal.deadline}까지 희망` : ""}
-              </T>
-              <GoalProgress />
-              <T style={s.small}>
-                지금까지 발견한 작은 시간 {Math.round(o.minutes)}분
-              </T>
-              <Button
-                label="쌓인 결과 보러 가기"
-                onPress={() => router.push("/growth")}
-                variant="ghost"
-                icon="arrow-forward"
-                compact
-              />
-            </Card>
-          </>
-        }
-        right={
-          <>
-            <Card tone="warm">
-              <View style={s.between}>
-                <View style={{ gap: 5, flex: 1 }}>
-                  <T style={s.h3}>문득, 시간이 생겼나요?</T>
-                  <T style={{ color: "#7A6957", fontSize: 13 }}>
-                    3분, 5분… 지금 상황에 맞게 하나만.
-                  </T>
-                </View>
-                <Icon name="sparkles-outline" size={26} color="#896947" />
-              </View>
-              <Button
-                label="지금 잠깐 시간 있어요"
-                onPress={() => setQuick(true)}
-                variant="ghost"
-                icon="arrow-forward"
-                style={{ alignSelf: "flex-start", paddingLeft: 0 }}
-              />
-            </Card>
-            {(observing || todays.length > 0) && (
+              <Icon name="chevron-forward" size={18} color={C.warmInk} />
+            </Pressable>
+            {(observing || todayAll.length > 0 || !!task) && (
               <Card>
                 <SectionTitle
-                  title={
-                    observing ? "나를 알아가는 일주일" : "오늘의 작은 계획"
-                  }
+                  title={observing ? "나를 알아가는 일주일" : "오늘의 계획"}
                   action="계획 보기"
                   onPress={() => router.push("/plan")}
                 />
@@ -332,38 +356,73 @@ export default function Today() {
                       </Notice>
                     )}
                   </>
-                ) : todays.length ? (
-                  todays.map((a) => (
-                    <View key={a.id} style={s.between}>
-                      <View style={{ flex: 1 }}>
-                        <T style={{ fontWeight: "600" }}>
-                          {data.tasks.find((t) => t.id === a.taskId)?.title}
-                        </T>
-                        <T style={s.small}>
-                          {timeLabel(a.startAt)} · {a.situation}
-                        </T>
-                      </View>
-                      <Button
-                        label="살펴보기"
-                        compact
-                        variant="ghost"
+                ) : todayAll.length ? (
+                  <View>
+                    {todayAll.map(({ a, t, status }, i) => (
+                      <TaskRow
+                        key={a.id}
+                        first={i === 0}
+                        time={timeLabel(a.startAt)}
+                        status={status}
+                        title={t.title}
+                        meta={`${t.minutes}분 · ${a.situation}`}
+                        expanded={openRow === a.id}
                         onPress={() =>
-                          router.push({
-                            pathname: "/task/[id]",
-                            params: { id: a.taskId, assignmentId: a.id },
-                          })
+                          setOpenRow(openRow === a.id ? null : a.id)
                         }
-                      />
-                    </View>
-                  ))
+                      >
+                        <T style={s.small}>{a.reason}</T>
+                        <Button
+                          label={
+                            status === "done" ? "남긴 결과 보기" : "과제 열기"
+                          }
+                          compact
+                          variant="secondary"
+                          icon="arrow-forward"
+                          style={{ alignSelf: "flex-start" }}
+                          onPress={() =>
+                            router.push({
+                              pathname: "/task/[id]",
+                              params: { id: a.taskId, assignmentId: a.id },
+                            })
+                          }
+                        />
+                      </TaskRow>
+                    ))}
+                  </View>
                 ) : (
                   <T style={{ color: C.muted }}>
-                    오늘은 정해둔 과제가 없어요. 쉬어도 괜찮아요. 다음 시간에
-                    이어가요.
+                    오늘은 정해둔 과제가 없어요. 쉬어도 괜찮아요.
                   </T>
                 )}
               </Card>
             )}
+          </>
+        }
+        right={
+          <>
+            <Card tone="sage">
+              <View style={s.between}>
+                <T style={s.caption}>이미 쌓인 결과</T>
+                <Icon name="flag-outline" size={18} />
+              </View>
+              <T style={s.h3}>{data.goal?.name}</T>
+              <T style={s.small}>
+                {data.goal?.unit} {data.goal?.target}개 남기기
+                {data.goal?.deadline ? ` · ${data.goal.deadline}까지 희망` : ""}
+              </T>
+              <GoalProgress />
+              <T style={s.small}>
+                지금까지 발견한 작은 시간 {Math.round(o.minutes)}분
+              </T>
+              <Button
+                label="쌓인 결과 보러 가기"
+                onPress={() => router.push("/growth")}
+                variant="ghost"
+                icon="arrow-forward"
+                compact
+              />
+            </Card>
             <Card>
               <SectionTitle
                 title="최근 발견한 순간"

@@ -5,7 +5,9 @@ import { router } from "expo-router";
 import {
   Assignment,
   AvailabilityRule,
+  ACTION_LABELS,
   DAY_LABELS,
+  FOCUS_LABELS,
   MicroTask,
 } from "../../src/core/types";
 import {
@@ -25,6 +27,7 @@ import {
   createPlan,
   moveOptions,
   PlanProposal,
+  prerequisitesDone,
 } from "../../src/core/planner";
 import { useData } from "../../src/state/AppProvider";
 import {
@@ -44,6 +47,7 @@ import {
 import { CustomTaskEditor, RuleEditor } from "../../src/ui/forms";
 import { C, styles as s } from "../../src/ui/theme";
 import { DateField } from "../../src/ui/pickers";
+import { RowStatus, TaskRow } from "../../src/ui/rows";
 
 export default function Plan() {
   const { data, update, clearError } = useData();
@@ -58,7 +62,8 @@ export default function Plan() {
     [previewError, setPreviewError] = useState(""),
     [moving, setMoving] = useState<Assignment | null>(null),
     [showPast, setShowPast] = useState(false),
-    [showAllTasks, setShowAllTasks] = useState(false);
+    [openTask, setOpenTask] = useState<string | null>(null),
+    [more, setMore] = useState({ ready: false, locked: false, done: false });
   const now = useNow();
   const o = observation(data),
     candidates = analyzeRecords(data.records).filter(
@@ -71,8 +76,31 @@ export default function Plan() {
     );
   const rules = [...data.rules, ...candidates],
     confirmed = data.rules.filter((r) => r.confirmed && safeConditions(r));
-  const tasks = data.tasks.filter((t) => !t.archived),
-    upcoming = data.assignments.filter(
+  const tasks = data.tasks.filter((t) => !t.archived);
+  // Keep STEP numbers from the original order; regroup for scanning.
+  const groups = { ready: [], locked: [], done: [] } as Record<
+    "ready" | "locked" | "done",
+    { task: MicroTask; step: number; status: RowStatus }[]
+  >;
+  tasks.forEach((task, i) => {
+    const status: RowStatus =
+      task.status === "completed"
+        ? "done"
+        : task.status === "partial"
+          ? "partial"
+          : prerequisitesDone(task, data.tasks)
+            ? "ready"
+            : "locked";
+    groups[
+      status === "done" ? "done" : status === "locked" ? "locked" : "ready"
+    ].push({ task, step: i + 1, status });
+  });
+  groups.ready.sort(
+    (a, b) =>
+      Number(b.status === "partial") - Number(a.status === "partial") ||
+      a.step - b.step,
+  );
+  const upcoming = data.assignments.filter(
       (a) => a.startAt >= now && a.status === "planned",
     ),
     past = data.assignments.filter(
@@ -452,7 +480,7 @@ export default function Plan() {
         </>
       )}
       {tab === "tasks" && (
-        <>
+        <View style={{ gap: 20, width: "100%", maxWidth: 760 }}>
           <SectionTitle
             title={
               data.goal?.type === "custom"
@@ -482,63 +510,130 @@ export default function Plan() {
               />
             </Empty>
           )}
-          {(showAllTasks ? tasks : tasks.slice(0, 12)).map((task, i) => (
-            <Card key={task.id}>
-              <View style={s.between}>
-                <T style={{ color: C.muted, fontSize: 13 }}>
-                  STEP {String(i + 1).padStart(2, "0")}
-                </T>
-                <Badge peach={task.status === "partial"}>
-                  {task.status === "completed"
-                    ? "완료"
-                    : task.status === "partial"
-                      ? "이어서 할 수 있어요"
-                      : `${task.minutes}분`}
-                </Badge>
-              </View>
-              <T style={s.h3}>{task.title}</T>
-              <T style={{ fontSize: 13, color: C.muted }}>
-                {task.instructions}
-              </T>
-              <View style={s.wrap}>
-                <Button
-                  label="자세히 보기"
-                  compact
-                  variant="secondary"
-                  onPress={() =>
-                    router.push({
-                      pathname: "/task/[id]",
-                      params: { id: task.id },
-                    })
-                  }
-                />
-                {data.goal?.type === "custom" &&
-                  task.status !== "completed" && (
+          {tasks.length > 0 && (
+            <T style={s.small}>
+              이어서 할 수 있는 과제 {groups.ready.length} · 선행 과제 대기{" "}
+              {groups.locked.length} · 완료 {groups.done.length}
+            </T>
+          )}
+          {(
+            [
+              ["ready", "이어서 할 수 있어요", 6],
+              ["locked", "앞 과제를 마치면 열려요", 3],
+              ["done", "완료한 과제", 0],
+            ] as const
+          ).map(([key, title, limit]) => {
+            const rows = groups[key];
+            if (!rows.length) return null;
+            const open = more[key],
+              shown =
+                key === "done"
+                  ? open
+                    ? rows
+                    : []
+                  : open
+                    ? rows
+                    : rows.slice(0, limit);
+            return (
+              <Card key={key} style={{ gap: 0, paddingVertical: 8 }}>
+                <View style={[s.between, { minHeight: 44 }]}>
+                  <T
+                    accessibilityRole="header"
+                    style={{ fontSize: 16, fontWeight: "700" }}
+                  >
+                    {title} <T style={{ color: C.muted }}>{rows.length}</T>
+                  </T>
+                  {key === "done" && (
                     <Button
-                      label="과제 수정"
+                      label={open ? "접기" : "펼치기"}
                       compact
                       variant="ghost"
-                      onPress={() => {
-                        clearError();
-                        setTaskEditor(task);
-                      }}
+                      icon={open ? "chevron-up" : "chevron-down"}
+                      onPress={() => setMore({ ...more, done: !open })}
                     />
                   )}
-              </View>
-            </Card>
-          ))}
-          {tasks.length > 12 && (
-            <Button
-              label={
-                showAllTasks
-                  ? "과제 간단히 보기"
-                  : `전체 ${tasks.length}개 과제 보기`
-              }
-              variant="ghost"
-              onPress={() => setShowAllTasks(!showAllTasks)}
-            />
-          )}
-        </>
+                </View>
+                {shown.map(({ task, step, status }, i) => {
+                  const blocker = task.prerequisites
+                    .map((id) => tasks.findIndex((t) => t.id === id))
+                    .find((j) => j >= 0 && tasks[j].status !== "completed");
+                  return (
+                    <TaskRow
+                      key={task.id}
+                      first={i === 0}
+                      status={status}
+                      step={step}
+                      title={task.title}
+                      meta={`${task.minutes}분 + 준비 ${task.setupMinutes}분`}
+                      expanded={openTask === task.id}
+                      onPress={() =>
+                        setOpenTask(openTask === task.id ? null : task.id)
+                      }
+                    >
+                      {status === "locked" && blocker !== undefined && (
+                        <Notice>
+                          STEP {String(blocker + 1).padStart(2, "0")} ‘
+                          {tasks[blocker].title}’을(를) 먼저 마치면 시작할 수
+                          있어요.
+                        </Notice>
+                      )}
+                      <T style={{ fontSize: 15 }}>{task.instructions}</T>
+                      <T style={s.small}>
+                        완료 기준 · {task.criterion}
+                        {"\n"}필요한 조건 ·{" "}
+                        {task.actions.map((a) => ACTION_LABELS[a]).join("·")} ·
+                        집중 {FOCUS_LABELS[task.focus]} 이상
+                      </T>
+                      <View style={s.wrap}>
+                        {status !== "locked" && (
+                          <Button
+                            label={
+                              status === "done"
+                                ? "남긴 결과 다시 보기"
+                                : status === "partial"
+                                  ? "이어서 하러 가기"
+                                  : "과제 열기"
+                            }
+                            compact
+                            variant={status === "done" ? "ghost" : "secondary"}
+                            icon="arrow-forward"
+                            onPress={() =>
+                              router.push({
+                                pathname: "/task/[id]",
+                                params: { id: task.id },
+                              })
+                            }
+                          />
+                        )}
+                        {data.goal?.type === "custom" && status !== "done" && (
+                          <Button
+                            label="과제 수정"
+                            compact
+                            variant="ghost"
+                            onPress={() => {
+                              clearError();
+                              setTaskEditor(task);
+                            }}
+                          />
+                        )}
+                      </View>
+                    </TaskRow>
+                  );
+                })}
+                {key !== "done" && rows.length > limit && (
+                  <Button
+                    label={
+                      open ? "간단히 보기" : `${rows.length - limit}개 더 보기`
+                    }
+                    compact
+                    variant="ghost"
+                    onPress={() => setMore({ ...more, [key]: !open })}
+                  />
+                )}
+              </Card>
+            );
+          })}
+        </View>
       )}
       {editing && (
         <RuleEditor
