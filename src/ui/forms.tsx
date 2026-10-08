@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from "react";
-import { Pressable, View } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
 import {
   ACTION_LABELS,
@@ -34,7 +34,6 @@ import {
 import { recommend } from "../core/planner";
 import { useData } from "../state/AppProvider";
 import {
-  Badge,
   Button,
   Card,
   Chip,
@@ -45,7 +44,8 @@ import {
   Sheet,
   T,
 } from "./components";
-import { C, styles as s } from "./theme";
+import { C, font, styles as s } from "./theme";
+import { tabular } from "./rows";
 import { DateField, TimeField } from "./pickers";
 
 export const DEFAULT_CONDITIONS: Conditions = {
@@ -60,18 +60,23 @@ export function ConditionFields({
   onChange,
   showUsability = true,
   compact = false,
+  present = false,
 }: {
   value: Conditions;
   onChange: (c: Conditions) => void;
   showUsability?: boolean;
   compact?: boolean;
+  // Wording for "right now" (quick recommend) instead of a past record.
+  present?: boolean;
 }) {
   const [expanded, setExpanded] = useState(!compact);
   const patch = (p: Partial<Conditions>) => onChange({ ...value, ...p });
   return (
     <View style={{ gap: 18 }}>
       <View>
-        <Label>어떤 상황이었나요?</Label>
+        <Label>
+          {present ? "지금 어떤 상황인가요?" : "어떤 상황이었나요?"}
+        </Label>
         <View style={s.wrap}>
           {["출근길", "퇴근길", "점심 후", "대기 시간", "집", "직접 입력"].map(
             (name) => (
@@ -109,7 +114,11 @@ export function ConditionFields({
       )}
       {showUsability && (
         <View>
-          <Label>이 시간은 어떻게 남길까요?</Label>
+          <Label>
+            {present
+              ? "지금 이 시간은 어떤가요?"
+              : "이 시간은 어떻게 남길까요?"}
+          </Label>
           <View style={{ gap: 7 }}>
             {(
               [
@@ -636,60 +645,140 @@ export function QuickRecommend({ onClose }: { onClose: () => void }) {
   const { data } = useData();
   const [minutes, setMinutes] = useState(5),
     [conditions, setConditions] = useState<Conditions>(DEFAULT_CONDITIONS),
-    [show, setShow] = useState(false);
+    [step, setStep] = useState<"pick" | "result">("pick");
   const result = recommend(data, conditions, minutes);
+  const heading = useRef<Text>(null);
+  // Move focus (and scroll) to the result title when it appears.
+  useEffect(() => {
+    if (step === "result")
+      (heading.current as unknown as { focus?: () => void })?.focus?.();
+  }, [step]);
+  const summary = [
+    `${minutes}분`,
+    conditions.situation,
+    conditions.actions.map((a) => ACTION_LABELS[a]).join("·"),
+    `집중 ${FOCUS_LABELS[conditions.focus]}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const task = result.task;
   return (
-    <Sheet visible title="지금 잠깐 시간 있어요" onClose={onClose}>
-      <T style={{ color: C.muted }}>
-        지금의 상황에 맞는 작은 행동 하나를 찾아요.
-      </T>
-      <View style={s.wrap}>
-        {[3, 5, 10, 15].map((m) => (
-          <Chip
-            key={m}
-            label={`${m}분`}
-            selected={m === minutes}
+    <Sheet
+      visible
+      title="지금 잠깐 시간 있어요"
+      onClose={onClose}
+      footer={
+        step === "pick" ? (
+          <Button
+            label="이 조건으로 과제 찾기"
+            onPress={() => setStep("result")}
+            icon="search-outline"
+          />
+        ) : task ? (
+          <Button
+            label="과제 열기"
+            icon="arrow-forward"
             onPress={() => {
-              setMinutes(m);
-              setShow(false);
+              onClose();
+              router.push({ pathname: "/task/[id]", params: { id: task.id } });
             }}
           />
-        ))}
-      </View>
-      <ConditionFields
-        value={conditions}
-        onChange={(v) => {
-          setConditions(v);
-          setShow(false);
-        }}
-      />
-      <Button
-        label="지금 할 수 있는 과제 찾기"
-        onPress={() => setShow(true)}
-        icon="sparkles-outline"
-      />
-      {show &&
-        (result.task ? (
-          <Card>
-            <Badge>
-              {result.task.minutes}분 + 준비 {result.task.setupMinutes}분
-            </Badge>
-            <T style={s.h3}>{result.task.title}</T>
-            <T>{result.task.instructions}</T>
-            <Button
-              label="이 과제 해보기"
-              onPress={() => {
-                onClose();
-                router.push({
-                  pathname: "/task/[id]",
-                  params: { id: result.task!.id },
-                });
-              }}
-            />
-          </Card>
         ) : (
-          <Notice>{result.reason}</Notice>
-        ))}
+          <Button
+            label="조건 수정하기"
+            icon="arrow-back"
+            variant="secondary"
+            onPress={() => setStep("pick")}
+          />
+        )
+      }
+    >
+      {step === "pick" ? (
+        <>
+          <View>
+            <Label>지금 몇 분 있나요?</Label>
+            <View style={s.wrap}>
+              {[3, 5, 10, 15].map((m) => (
+                <Chip
+                  key={m}
+                  label={`${m}분`}
+                  selected={m === minutes}
+                  onPress={() => setMinutes(m)}
+                />
+              ))}
+            </View>
+          </View>
+          <ConditionFields
+            value={conditions}
+            onChange={setConditions}
+            compact
+            present
+          />
+        </>
+      ) : (
+        <>
+          <View
+            style={[
+              s.between,
+              {
+                backgroundColor: C.light,
+                borderRadius: 12,
+                paddingLeft: 14,
+                paddingVertical: 4,
+              },
+            ]}
+          >
+            <T style={{ flex: 1, fontSize: 13, color: C.green }}>{summary}</T>
+            <Button
+              label="조건 수정"
+              compact
+              variant="ghost"
+              onPress={() => setStep("pick")}
+            />
+          </View>
+          <Text
+            ref={heading}
+            accessibilityRole="header"
+            {...({ tabIndex: -1 } as object)}
+            style={[{ color: C.ink, fontFamily: font }, s.h3]}
+          >
+            {task ? "지금은 이것 하나면 충분해요" : "지금 맞는 과제가 없어요"}
+          </Text>
+          {task ? (
+            <View
+              style={{
+                backgroundColor: C.paper,
+                borderWidth: 1,
+                borderColor: C.line,
+                borderRadius: 16,
+                padding: 16,
+                gap: 8,
+              }}
+            >
+              <T style={{ fontSize: 17, fontWeight: "700" }}>{task.title}</T>
+              <T style={[{ fontSize: 15 }, tabular]}>
+                {task.minutes}분 + 준비 {task.setupMinutes}분 · {minutes}분 안에
+                들어가요
+              </T>
+              <T style={s.small}>
+                지금 가능한 행동(
+                {task.actions.map((a) => ACTION_LABELS[a]).join("·")})과 집중
+                여유({FOCUS_LABELS[conditions.focus]}) 안에서 할 수 있고, 앞
+                과제도 마친 미완료 과제예요.
+              </T>
+              <T style={{ fontSize: 15 }}>{task.instructions}</T>
+            </View>
+          ) : (
+            <Notice>{result.reason}</Notice>
+          )}
+          {!task && (
+            <T style={s.small}>
+              시간을 조금 더 길게 고르거나, 할 수 있는 행동과 집중 여유를 바꿔
+              다시 찾아볼 수 있어요. 없는 과제를 만들어 추천하지 않아요.
+            </T>
+          )}
+        </>
+      )}
     </Sheet>
   );
 }

@@ -1,12 +1,15 @@
 import React from "react";
 import { Redirect, Tabs } from "expo-router";
 import { useData } from "../../src/state/AppProvider";
-import { Icon } from "../../src/ui/components";
+import { Icon, WIDE_NAV } from "../../src/ui/components";
 import { C } from "../../src/ui/theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useWindowDimensions } from "react-native";
 export default function TabLayout() {
   const { data } = useData();
   const insets = useSafeAreaInsets();
+  // Wide screens navigate from the header instead.
+  const wide = useWindowDimensions().width >= WIDE_NAV;
   if (!data.goal) return <Redirect href="/welcome" />;
   return (
     <Tabs
@@ -15,6 +18,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: C.green,
         tabBarInactiveTintColor: C.muted,
         tabBarStyle: {
+          display: wide ? "none" : "flex",
           backgroundColor: C.paper,
           borderTopColor: C.line,
           height: 65 + Math.max(13, insets.bottom),

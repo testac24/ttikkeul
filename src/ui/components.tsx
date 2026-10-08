@@ -18,7 +18,7 @@ import {
   ViewStyle,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { C, font, R, SP, styles as s } from "./theme";
 import { useApp, useData } from "../state/AppProvider";
@@ -689,9 +689,18 @@ export function Brand({ large = false }: { large?: boolean }) {
     </View>
   );
 }
+export const WIDE_NAV = 900;
+const NAV = [
+  ["/", "오늘", "sunny-outline"],
+  ["/records", "기록", "albums-outline"],
+  ["/plan", "계획", "grid-outline"],
+  ["/growth", "성장", "leaf-outline"],
+] as const;
 export function Header({ back = false }: { back?: boolean }) {
   const { data } = useApp();
   const { width } = useWindowDimensions();
+  const path = usePathname();
+  const showNav = width >= WIDE_NAV && !!data?.goal && !back;
   return (
     <View
       style={{
@@ -723,10 +732,58 @@ export function Header({ back = false }: { back?: boolean }) {
             />
           )}
           <Brand />
-          {width > 600 && (
+          {width > 600 && !showNav && (
             <T style={{ fontSize: 13, color: C.muted, marginLeft: 8 }}>
               작은 시간, 원하는 나
             </T>
+          )}
+          {showNav && (
+            <View
+              accessibilityRole="tablist"
+              style={{ flexDirection: "row", gap: 4, marginLeft: 24 }}
+            >
+              {NAV.map(([href, label, icon]) => {
+                const active = path === href;
+                return (
+                  <Pressable
+                    key={href}
+                    accessibilityRole="tab"
+                    accessibilityLabel={label}
+                    accessibilityState={{ selected: active }}
+                    onPress={() => router.navigate(href)}
+                    style={({ hovered }: { hovered?: boolean }) => ({
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 6,
+                      minHeight: 44,
+                      paddingHorizontal: 14,
+                      borderRadius: 10,
+                      transitionDuration: "140ms",
+                      backgroundColor: active
+                        ? C.light
+                        : hovered
+                          ? "#EEF1EA"
+                          : "transparent",
+                    })}
+                  >
+                    <Icon
+                      name={icon}
+                      size={18}
+                      color={active ? C.green : C.muted}
+                    />
+                    <T
+                      style={{
+                        fontSize: 15,
+                        fontWeight: active ? "700" : "500",
+                        color: active ? C.green : C.muted,
+                      }}
+                    >
+                      {label}
+                    </T>
+                  </Pressable>
+                );
+              })}
+            </View>
           )}
         </View>
         <View style={s.row}>

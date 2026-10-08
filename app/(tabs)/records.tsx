@@ -9,6 +9,7 @@ import {
   minutesInRange,
   parseLocal,
   prettyDate,
+  timeLabel,
   weekDates,
 } from "../../src/core/time";
 import { checkIn } from "../../src/core/reducer";
@@ -26,6 +27,7 @@ import {
 import { RecordEditor, RecordRow } from "../../src/ui/forms";
 import { C, styles as s } from "../../src/ui/theme";
 import { DateField } from "../../src/ui/pickers";
+import { tabular } from "../../src/ui/rows";
 
 const stepper = {
   width: 44,
@@ -39,6 +41,7 @@ export default function Records() {
   const { data, update, clearError } = useData();
   const [day, setDay] = useState(dateKey()),
     [dateInput, setDateInput] = useState(false),
+    [segment, setSegment] = useState<string | null>(null),
     [editor, setEditor] = useState<TimeRecord | null | undefined>();
   const validDay = Number.isFinite(parseLocal(day)),
     end = validDay ? addDays(day, 1) : day;
@@ -65,31 +68,21 @@ export default function Records() {
         />
       }
     >
-      <Card style={{ gap: 12 }}>
-        <View style={s.between}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="이전 날"
-            onPress={() => setDay(addDays(validDay ? day : dateKey(), -1))}
-            style={stepper}
-          >
-            <Icon name="chevron-back" size={20} />
-          </Pressable>
-          <T style={[s.h3, { textAlign: "center", flex: 1 }]}>
+      <Card style={{ gap: 8, paddingVertical: 12, paddingHorizontal: 12 }}>
+        <View style={[s.between, { paddingLeft: 8 }]}>
+          <T accessibilityRole="header" style={s.h3}>
             {validDay ? prettyDate(day) : "날짜를 확인해 주세요"}
           </T>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="다음 날"
-            accessibilityState={{ disabled: !validDay || day >= dateKey() }}
-            disabled={!validDay || day >= dateKey()}
-            onPress={() => setDay(addDays(day, 1))}
-            style={[
-              stepper,
-              (!validDay || day >= dateKey()) && { opacity: 0.3 },
-            ]}
+            accessibilityLabel={
+              dateInput ? "날짜 직접 고르기 닫기" : "날짜 직접 고르기"
+            }
+            aria-expanded={dateInput}
+            onPress={() => setDateInput(!dateInput)}
+            style={[stepper, dateInput && { backgroundColor: C.light }]}
           >
-            <Icon name="chevron-forward" size={20} />
+            <Icon name="calendar-outline" size={20} />
           </Pressable>
         </View>
         <View style={{ flexDirection: "row", gap: 4 }}>
@@ -153,13 +146,6 @@ export default function Records() {
           <T style={{ color: C.green, fontSize: 13 }}>●</T> 확인한 날 ·{" "}
           <T style={{ color: "#C99B70", fontSize: 13 }}>●</T> 시간 없었던 날
         </T>
-        <Button
-          label={dateInput ? "날짜 직접 고르기 접기" : "날짜 직접 고르기"}
-          onPress={() => setDateInput(!dateInput)}
-          variant="ghost"
-          compact
-          icon="calendar-outline"
-        />
         {dateInput && (
           <DateField
             label="기록 날짜"
@@ -200,13 +186,11 @@ export default function Records() {
             하루 속 기록 위치 · 초록: 활용 가능 / 살구: 휴식 / 회색: 사용 불가
           </T>
           <View
-            accessible
-            accessibilityLabel="24시간 중 기록한 구간의 위치"
+            accessibilityLabel="24시간 중 기록한 구간의 위치. 구간을 누르면 자세히 보여요"
             style={{
-              height: 18,
+              height: 24,
               backgroundColor: "#E9EDE3",
               borderRadius: 6,
-              overflow: "hidden",
             }}
           >
             {records.map((r) => {
@@ -219,14 +203,23 @@ export default function Records() {
                   MINUTE) /
                   (parseLocal(end) - parseLocal(day))) *
                 100;
+              const picked = segment === r.id;
               return (
-                <View
+                <Pressable
                   key={r.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${r.situation} ${timeLabel(r.startAt)}–${timeLabel(r.endAt)}, ${Math.round((r.endAt - r.startAt) / MINUTE)}분`}
+                  accessibilityState={{ selected: picked }}
+                  hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+                  onPress={() => setSegment(picked ? null : r.id)}
                   style={{
                     position: "absolute",
                     left: `${left}%`,
-                    width: `${Math.max(0.6, width)}%`,
-                    height: 18,
+                    width: `${Math.max(1, width)}%`,
+                    height: 24,
+                    borderRadius: 3,
+                    borderWidth: picked ? 2 : 0,
+                    borderColor: C.ink,
                     backgroundColor:
                       r.unsafe || r.usability === "unavailable"
                         ? "#8D9389"
@@ -245,6 +238,24 @@ export default function Records() {
               </T>
             ))}
           </View>
+          {(() => {
+            const r = records.find((x) => x.id === segment);
+            return r ? (
+              <T style={[{ fontSize: 14, fontWeight: "600" }, tabular]}>
+                {r.situation} · {timeLabel(r.startAt)}–{timeLabel(r.endAt)} ·{" "}
+                {Math.round((r.endAt - r.startAt) / MINUTE)}분 ·{" "}
+                {r.unsafe
+                  ? "주의가 필요한 이동"
+                  : r.usability === "available"
+                    ? "활용 가능"
+                    : r.usability === "rest"
+                      ? "쉬는 시간"
+                      : "사용 불가"}
+              </T>
+            ) : (
+              <T style={s.small}>구간을 누르면 이름과 길이를 보여줘요.</T>
+            );
+          })()}
         </Card>
       )}
       {records.length ? (

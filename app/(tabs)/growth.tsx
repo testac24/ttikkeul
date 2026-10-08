@@ -93,6 +93,10 @@ export default function Growth() {
           </View>
         ))}
       </Card>
+      <T style={[s.small, { marginTop: -8 }]}>
+        배정한 시간은 계획일 뿐이에요. 실행 시간은 과제를 마칠 때 직접 확인한
+        시간만 더해요.
+      </T>
       <Columns
         left={
           <>

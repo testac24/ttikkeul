@@ -1,5 +1,5 @@
 import React from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Platform, View } from "react-native";
 import { Stack, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -7,6 +7,21 @@ import { AppProvider, useApp } from "../src/state/AppProvider";
 import { Button, ErrorBanner, Header, Notice, T } from "../src/ui/components";
 import { C } from "../src/ui/theme";
 
+// Web-only: honor reduced motion and show a clear keyboard focus ring.
+if (Platform.OS === "web" && typeof document !== "undefined") {
+  const style = document.createElement("style");
+  style.textContent = `
+    :focus-visible { outline: 2px solid ${C.green}; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }`;
+  document.head.appendChild(style);
+}
 function Navigation() {
   const { data, loading, error, reload } = useApp();
   const segments = useSegments();
